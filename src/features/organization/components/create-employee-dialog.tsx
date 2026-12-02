@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
@@ -43,6 +44,7 @@ const formSchema = employeeCreateSchema.extend({
 type FormValues = z.input<typeof formSchema>;
 
 export function CreateEmployeeDialog() {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const departmentsQuery = useDepartments();
   const createEmployee = useCreateEmployee();
@@ -63,10 +65,11 @@ export function CreateEmployeeDialog() {
 
   async function onSubmit(values: FormValues) {
     try {
-      await createEmployee.mutateAsync(values as never);
+      const employee = await createEmployee.mutateAsync(values as never);
       toast.success(`${values.firstName} ${values.lastName} was added.`);
       form.reset();
       setOpen(false);
+      router.push(`/employees/${employee.id}`);
     } catch (error) {
       if (error instanceof ApiRequestError) {
         toast.error(error.message);

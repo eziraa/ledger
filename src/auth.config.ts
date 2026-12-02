@@ -17,6 +17,8 @@ export const authConfig = {
       const isLoggedIn = !!auth?.user;
       const isPublicPath =
         request.nextUrl.pathname === "/login" ||
+        request.nextUrl.pathname === "/set-password" ||
+        request.nextUrl.pathname === "/api/set-password" ||
         request.nextUrl.pathname.startsWith("/api/auth");
       if (isPublicPath) {
         return true;

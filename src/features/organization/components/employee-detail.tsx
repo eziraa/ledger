@@ -22,6 +22,7 @@ import {
   useEmployeeAssignments,
 } from "@/features/organization/hooks";
 import { AssignTeamDialog } from "@/features/organization/components/assign-team-dialog";
+import { AccountPanel } from "@/features/organization/components/account-panel";
 
 function formatDate(value: string | null) {
   if (!value) return "—";
@@ -71,7 +72,7 @@ export function EmployeeDetail({
         </Badge>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Employment details</CardTitle>
@@ -126,6 +127,8 @@ export function EmployeeDetail({
             )}
           </CardContent>
         </Card>
+
+        {canManage && <AccountPanel employeeId={employeeId} />}
       </div>
 
       <div className="space-y-3">
