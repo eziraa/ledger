@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { signOut } from "next-auth/react";
 import { Menu, LogOut } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -141,16 +142,15 @@ export function DashboardShell({
                 <div className="text-muted-foreground px-2 py-1.5 text-xs">
                   {email}
                 </div>
-                <form action="/api/auth/signout" method="post">
-                  <DropdownMenuItem asChild>
-                    <button
-                      type="submit"
-                      className="flex w-full items-center gap-2 text-left"
-                    >
-                      <LogOut className="size-4" /> Sign out
-                    </button>
-                  </DropdownMenuItem>
-                </form>
+                <DropdownMenuItem asChild>
+                  <button
+                    type="button"
+                    onClick={() => signOut({ callbackUrl: "/login" })}
+                    className="flex w-full items-center gap-2 text-left"
+                  >
+                    <LogOut className="size-4" /> Sign out
+                  </button>
+                </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
