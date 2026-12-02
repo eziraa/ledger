@@ -1,16 +1,10 @@
 import { requireAuthContext } from "@/lib/auth/guard";
 import { ForbiddenState } from "@/components/shared/data-states";
-import { PlaceholderPage } from "@/components/shared/placeholder-page";
+import { TeamEvaluationsList } from "@/features/evaluations/components/team-evaluations-list";
 
 export default async function TeamLeadDashboardPage() {
   const ctx = await requireAuthContext();
   if (!ctx.permissions.has("evaluation.read.team")) return <ForbiddenState />;
 
-  return (
-    <PlaceholderPage
-      title="Team Dashboard"
-      phase="Phase 4"
-      description="Assigned team members and their current-cycle evaluation progress."
-    />
-  );
+  return <TeamEvaluationsList title="Team Dashboard" />;
 }

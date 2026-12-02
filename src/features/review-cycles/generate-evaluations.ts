@@ -85,43 +85,46 @@ export async function generateEvaluationsForCycle(
       seniorityLevel: employee.seniorityLevel,
     };
 
-    await prisma.$transaction(async (tx) => {
-      const evaluation = await tx.evaluation.create({
-        data: {
-          employeeId: employee.id,
-          reviewCycleId: cycleId,
-          status: "NOT_STARTED",
-          assignmentSnapshot,
-        },
-      });
-
-      for (const sectionCode of [
-        "TECHNICAL",
-        "INTERPERSONAL",
-        "HR_COMPLIANCE",
-      ] as const) {
-        const section = await tx.evaluationSection.create({
+    await prisma.$transaction(
+      async (tx) => {
+        const evaluation = await tx.evaluation.create({
           data: {
-            evaluationId: evaluation.id,
-            sectionCode,
-            ownerRole: SECTION_OWNER[sectionCode],
+            employeeId: employee.id,
+            reviewCycleId: cycleId,
             status: "NOT_STARTED",
+            assignmentSnapshot,
           },
         });
 
-        const criteriaForSection = cycle.criteriaSet.criteria.filter(
-          (c) => c.sectionCode === sectionCode,
-        );
-        if (criteriaForSection.length > 0) {
-          await tx.criterionRating.createMany({
-            data: criteriaForSection.map((criterion) => ({
-              evaluationSectionId: section.id,
-              criterionId: criterion.id,
-            })),
+        for (const sectionCode of [
+          "TECHNICAL",
+          "INTERPERSONAL",
+          "HR_COMPLIANCE",
+        ] as const) {
+          const section = await tx.evaluationSection.create({
+            data: {
+              evaluationId: evaluation.id,
+              sectionCode,
+              ownerRole: SECTION_OWNER[sectionCode],
+              status: "NOT_STARTED",
+            },
           });
+
+          const criteriaForSection = cycle.criteriaSet.criteria.filter(
+            (c) => c.sectionCode === sectionCode,
+          );
+          if (criteriaForSection.length > 0) {
+            await tx.criterionRating.createMany({
+              data: criteriaForSection.map((criterion) => ({
+                evaluationSectionId: section.id,
+                criterionId: criterion.id,
+              })),
+            });
+          }
         }
-      }
-    });
+      },
+      { timeout: 15000 },
+    );
 
     result.created += 1;
   }
