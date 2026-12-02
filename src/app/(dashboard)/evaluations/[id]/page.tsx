@@ -25,6 +25,8 @@ export default async function EvaluationDetailPage({
       evaluationId={id}
       canReturn={ctx.permissions.has("evaluation.return")}
       canManageHr={ctx.permissions.has("evaluation.write.hr")}
+      canRevise={ctx.permissions.has("evaluation.revise")}
+      isSelf={ctx.employeeId === evaluation.employeeId}
     />
   );
 }

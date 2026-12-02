@@ -6,7 +6,9 @@ import { apiFetch } from "@/lib/api/client";
 import type {
   EvaluationDetail,
   EvaluationListItem,
+  EvaluationReport,
   EvaluationSection,
+  MyEvaluation,
 } from "@/features/evaluations/types";
 import type { ReviewCycle } from "@/features/review-cycles/types";
 
@@ -47,6 +49,49 @@ export function useEvaluation(id: string | undefined) {
     queryKey: ["evaluations", "detail", id],
     queryFn: () => apiFetch<EvaluationDetail>(`/api/evaluations/${id}`),
     enabled: !!id,
+  });
+}
+
+export function useEvaluationReport(id: string | undefined) {
+  return useQuery({
+    queryKey: ["evaluations", "report", id],
+    queryFn: () => apiFetch<EvaluationReport>(`/api/evaluations/${id}/report`),
+    enabled: !!id,
+  });
+}
+
+export function useAcknowledgeEvaluation(evaluationId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      apiFetch(`/api/evaluations/${evaluationId}/acknowledge`, {
+        method: "POST",
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["evaluations"] });
+      queryClient.invalidateQueries({ queryKey: ["me", "evaluations"] });
+    },
+  });
+}
+
+export function useCreateRevision(evaluationId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (reason: string) =>
+      apiFetch<EvaluationDetail>(`/api/evaluations/${evaluationId}/revisions`, {
+        method: "POST",
+        body: JSON.stringify({ reason }),
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["evaluations"] });
+    },
+  });
+}
+
+export function useMyEvaluations() {
+  return useQuery({
+    queryKey: ["me", "evaluations"],
+    queryFn: () => apiFetch<{ items: MyEvaluation[] }>("/api/me/evaluations"),
   });
 }
 

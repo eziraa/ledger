@@ -31,7 +31,9 @@ export async function GET(request: NextRequest) {
   const evaluations = await prisma.evaluation.findMany({
     where: {
       reviewCycleId,
-      revisionNumber: 1,
+      // "Current" revision only — a row that something else has superseded
+      // (see the revisions endpoint) is history, not today's list.
+      supersededBy: null,
       ...(canReadAll
         ? {}
         : {

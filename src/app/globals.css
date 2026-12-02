@@ -128,3 +128,17 @@
     @apply font-sans;
   }
 }
+
+/* Ledger report print layout (docs/10): keep a criterion row from splitting
+   across a page break, and repeat each section's table header. */
+@media print {
+  @page {
+    margin: 1.5cm;
+  }
+  .report-section {
+    break-inside: avoid-page;
+  }
+  thead {
+    display: table-header-group;
+  }
+}

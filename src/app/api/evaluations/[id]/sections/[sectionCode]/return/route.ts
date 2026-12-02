@@ -5,8 +5,6 @@ import { apiErrors } from "@/lib/api/errors";
 import { recordAuditEvent } from "@/lib/audit";
 import { prisma } from "@/lib/db";
 import { returnSectionSchema } from "@/features/evaluations/schemas";
-import { computeEvaluationStatus } from "@/features/evaluations/status";
-import type { SectionCode } from "@/generated/prisma/client";
 
 export async function POST(
   request: NextRequest,
@@ -27,8 +25,10 @@ export async function POST(
     (s) => s.sectionCode === sectionCode,
   );
   if (!section) return apiErrors.notFound();
-  if (section.status !== "SUBMITTED") {
-    return apiErrors.conflict("Only a submitted section can be returned.");
+  if (section.status !== "SUBMITTED" && section.status !== "APPROVED") {
+    return apiErrors.conflict(
+      "Only a submitted or approved section can be returned.",
+    );
   }
 
   const parsed = returnSectionSchema.safeParse(
@@ -59,17 +59,14 @@ export async function POST(
     }),
   ]);
 
-  const allSections = evaluation.sections.map((s) => ({
-    sectionCode: s.sectionCode as SectionCode,
-    status: s.id === section.id ? ("RETURNED" as const) : s.status,
-  }));
-  const newEvaluationStatus = computeEvaluationStatus(
-    allSections,
-    evaluation.status,
-  );
+  // A return is always an unambiguous, explicit transition — set it
+  // directly rather than through computeEvaluationStatus, whose guard
+  // against regressing an approved/published review from a stray draft
+  // save would otherwise block this intentional action on a revision
+  // (whose sections can start life already APPROVED).
   await prisma.evaluation.update({
     where: { id: evaluationId },
-    data: { status: newEvaluationStatus },
+    data: { status: "RETURNED" },
   });
 
   await recordAuditEvent({

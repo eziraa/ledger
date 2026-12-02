@@ -30,7 +30,7 @@ export async function GET(
 
   const statusCounts = await prisma.evaluation.groupBy({
     by: ["status"],
-    where: { reviewCycleId: id, revisionNumber: 1 },
+    where: { reviewCycleId: id, supersededBy: null },
     _count: { _all: true },
   });
 

@@ -41,6 +41,7 @@ export async function GET(
           },
         },
       },
+      supersededBy: { select: { id: true } },
     },
   });
   if (!evaluation) return apiErrors.notFound();

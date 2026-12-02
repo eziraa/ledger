@@ -14,6 +14,10 @@ import type { UserRole } from "@/generated/prisma/client";
  * - `evaluation.read.all` / `report.read.all`: System Admins were approved to
  *   have full HR-content visibility (not the least-privilege default the
  *   docs suggested).
+ * - `evaluation.revise` (post-publication correction): docs/13 Q19-20 ("who
+ *   can reopen a finalized review, and what's the correction process?") are
+ *   unresolved. Conservative default: only HR_ADMIN, not HR_REVIEWER, until
+ *   that policy is confirmed.
  */
 export const PERMISSIONS = [
   "employee.read.all",
@@ -31,6 +35,7 @@ export const PERMISSIONS = [
   "evaluation.return",
   "evaluation.finalize",
   "evaluation.publish",
+  "evaluation.revise",
   "report.read.all",
   "report.read.team",
   "report.read.own",
@@ -63,6 +68,7 @@ const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
     "evaluation.return",
     "evaluation.finalize",
     "evaluation.publish",
+    "evaluation.revise",
     "report.read.all",
     "audit.read",
   ],
