@@ -20,5 +20,11 @@ export default async function EvaluationDetailPage({
   if (!evaluation) notFound();
   if (!canReadEvaluation(ctx, evaluation)) return <ForbiddenState />;
 
-  return <EvaluationDetailView evaluationId={id} />;
+  return (
+    <EvaluationDetailView
+      evaluationId={id}
+      canReturn={ctx.permissions.has("evaluation.return")}
+      canManageHr={ctx.permissions.has("evaluation.write.hr")}
+    />
+  );
 }

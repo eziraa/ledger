@@ -5,8 +5,18 @@ import { toast } from "sonner";
 import { AlertTriangle } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Progress } from "@/components/ui/progress";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -23,7 +33,11 @@ import {
   CriterionField,
   type CriterionFieldValue,
 } from "@/features/evaluations/components/criterion-field";
-import { useSaveDraft, useSubmitSection } from "@/features/evaluations/hooks";
+import {
+  useReturnSection,
+  useSaveDraft,
+  useSubmitSection,
+} from "@/features/evaluations/hooks";
 import { ApiRequestError } from "@/lib/api/client";
 import type { EvaluationSection } from "@/features/evaluations/types";
 
@@ -36,9 +50,11 @@ const SECTION_TITLE: Record<string, string> = {
 export function SectionForm({
   evaluationId,
   section,
+  canReturn = false,
 }: {
   evaluationId: string;
   section: EvaluationSection;
+  canReturn?: boolean;
 }) {
   const [values, setValues] = useState<Record<string, CriterionFieldValue>>(
     () =>
@@ -53,6 +69,8 @@ export function SectionForm({
 
   const saveDraft = useSaveDraft(evaluationId, section.sectionCode);
   const submitSection = useSubmitSection(evaluationId, section.sectionCode);
+  const returnSection = useReturnSection(evaluationId, section.sectionCode);
+  const [returnReason, setReturnReason] = useState("");
 
   const editable =
     section.status === "NOT_STARTED" ||
@@ -108,13 +126,73 @@ export function SectionForm({
     }
   }
 
+  async function handleReturn() {
+    if (returnReason.trim().length < 10) {
+      toast.error("Provide a reason of at least 10 characters.");
+      return;
+    }
+    try {
+      await returnSection.mutateAsync(returnReason);
+      toast.success(
+        `${SECTION_TITLE[section.sectionCode]} returned for correction.`,
+      );
+      setReturnReason("");
+    } catch (error) {
+      toast.error(
+        error instanceof ApiRequestError
+          ? error.message
+          : "Something went wrong.",
+      );
+    }
+  }
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-semibold">
           {SECTION_TITLE[section.sectionCode]}
         </h2>
-        <SectionStatusBadge status={section.status} />
+        <div className="flex items-center gap-2">
+          <SectionStatusBadge status={section.status} />
+          {canReturn && section.status === "SUBMITTED" && (
+            <Dialog>
+              <DialogTrigger asChild>
+                <Button variant="outline" size="sm">
+                  Return for correction
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>
+                    Return {SECTION_TITLE[section.sectionCode]}
+                  </DialogTitle>
+                </DialogHeader>
+                <Field>
+                  <FieldLabel htmlFor={`return-reason-${section.id}`}>
+                    Reason
+                  </FieldLabel>
+                  <Textarea
+                    id={`return-reason-${section.id}`}
+                    rows={3}
+                    value={returnReason}
+                    onChange={(e) => setReturnReason(e.target.value)}
+                  />
+                  <FieldDescription>
+                    Required — recorded in the audit log.
+                  </FieldDescription>
+                </Field>
+                <DialogFooter className="mt-4">
+                  <Button
+                    onClick={handleReturn}
+                    disabled={returnSection.isPending}
+                  >
+                    Return
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+          )}
+        </div>
       </div>
 
       {section.status === "RETURNED" && section.returnReason && (

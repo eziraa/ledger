@@ -25,7 +25,14 @@ export async function GET(
           jobTitle: true,
         },
       },
-      reviewCycle: { select: { id: true, name: true, status: true } },
+      reviewCycle: {
+        select: {
+          id: true,
+          name: true,
+          status: true,
+          scoringConfig: { select: { isProvisional: true } },
+        },
+      },
       sections: {
         include: {
           ratings: {

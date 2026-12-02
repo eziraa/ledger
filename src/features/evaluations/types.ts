@@ -37,6 +37,7 @@ export type EvaluationListItem = {
     firstName: string;
     lastName: string;
     employeeNumber: string;
+    department?: { id: string; name: string };
   };
   sections: { sectionCode: SectionCode; status: SectionStatus }[];
 };
@@ -46,6 +47,9 @@ export type EvaluationDetail = {
   employeeId: string;
   reviewCycleId: string;
   status: EvaluationStatus;
+  overallPoints: string | null;
+  overallMaxPoints: string | null;
+  overallPercentage: string | null;
   assignmentSnapshot: {
     departmentName: string;
     teamName: string;
@@ -60,6 +64,11 @@ export type EvaluationDetail = {
     employeeNumber: string;
     jobTitle: string;
   };
-  reviewCycle: { id: string; name: string; status: string };
+  reviewCycle: {
+    id: string;
+    name: string;
+    status: string;
+    scoringConfig: { isProvisional: boolean };
+  };
   sections: EvaluationSection[];
 };

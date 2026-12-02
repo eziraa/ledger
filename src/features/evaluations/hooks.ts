@@ -18,12 +18,25 @@ export function useActiveCycle() {
   });
 }
 
-export function useEvaluationsForCycle(reviewCycleId: string | undefined) {
+export type EvaluationListFilters = {
+  status?: string;
+  departmentId?: string;
+  q?: string;
+};
+
+export function useEvaluationsForCycle(
+  reviewCycleId: string | undefined,
+  filters: EvaluationListFilters = {},
+) {
+  const params = new URLSearchParams({ reviewCycleId: reviewCycleId ?? "" });
+  for (const [key, value] of Object.entries(filters)) {
+    if (value) params.set(key, value);
+  }
   return useQuery({
-    queryKey: ["evaluations", "list", reviewCycleId],
+    queryKey: ["evaluations", "list", reviewCycleId, filters],
     queryFn: () =>
       apiFetch<{ items: EvaluationListItem[] }>(
-        `/api/evaluations?reviewCycleId=${reviewCycleId}`,
+        `/api/evaluations?${params.toString()}`,
       ),
     enabled: !!reviewCycleId,
   });
@@ -78,6 +91,115 @@ export function useSubmitSection(evaluationId: string, sectionCode: string) {
         queryKey: ["evaluations", "detail", evaluationId],
       });
       queryClient.invalidateQueries({ queryKey: ["evaluations", "list"] });
+    },
+  });
+}
+
+export function useApproveEvaluation(evaluationId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      apiFetch<EvaluationDetail>(`/api/evaluations/${evaluationId}/approve`, {
+        method: "POST",
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["evaluations", "detail", evaluationId],
+      });
+      queryClient.invalidateQueries({ queryKey: ["evaluations", "list"] });
+    },
+  });
+}
+
+export function usePublishEvaluation(evaluationId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      apiFetch<EvaluationDetail>(`/api/evaluations/${evaluationId}/publish`, {
+        method: "POST",
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["evaluations", "detail", evaluationId],
+      });
+      queryClient.invalidateQueries({ queryKey: ["evaluations", "list"] });
+    },
+  });
+}
+
+export type CoachingAction = {
+  id: string;
+  title: string;
+  description: string;
+  dueDate: string | null;
+  status: string;
+  visibility: string;
+  createdAt: string;
+};
+
+export function useCoachingActions(evaluationId: string) {
+  return useQuery({
+    queryKey: ["evaluations", "detail", evaluationId, "coaching-actions"],
+    queryFn: () =>
+      apiFetch<{ items: CoachingAction[] }>(
+        `/api/evaluations/${evaluationId}/coaching-actions`,
+      ),
+  });
+}
+
+export function useCreateCoachingAction(evaluationId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (data: {
+      title: string;
+      description: string;
+      dueDate?: string | null;
+    }) =>
+      apiFetch<CoachingAction>(
+        `/api/evaluations/${evaluationId}/coaching-actions`,
+        {
+          method: "POST",
+          body: JSON.stringify(data),
+        },
+      ),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["evaluations", "detail", evaluationId, "coaching-actions"],
+      });
+    },
+  });
+}
+
+export type Intervention = {
+  id: string;
+  concernStatus: string;
+  details: string | null;
+  followUpDate: string | null;
+  createdAt: string;
+};
+
+export function useInterventions(evaluationId: string) {
+  return useQuery({
+    queryKey: ["evaluations", "detail", evaluationId, "interventions"],
+    queryFn: () =>
+      apiFetch<{ items: Intervention[] }>(
+        `/api/evaluations/${evaluationId}/interventions`,
+      ),
+  });
+}
+
+export function useCreateIntervention(evaluationId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (data: { concernStatus: string; details?: string | null }) =>
+      apiFetch<Intervention>(`/api/evaluations/${evaluationId}/interventions`, {
+        method: "POST",
+        body: JSON.stringify(data),
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["evaluations", "detail", evaluationId, "interventions"],
+      });
     },
   });
 }

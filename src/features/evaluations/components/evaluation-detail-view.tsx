@@ -4,11 +4,18 @@ import { EvaluationStatusBadge } from "@/components/shared/review-status-badge";
 import { ErrorState, LoadingState } from "@/components/shared/data-states";
 import { useEvaluation } from "@/features/evaluations/hooks";
 import { SectionForm } from "@/features/evaluations/components/section-form";
+import { HrReviewSummary } from "@/features/evaluations/components/hr-review-summary";
+import { CoachingActionsPanel } from "@/features/evaluations/components/coaching-actions-panel";
+import { InterventionsPanel } from "@/features/evaluations/components/interventions-panel";
 
 export function EvaluationDetailView({
   evaluationId,
+  canReturn,
+  canManageHr,
 }: {
   evaluationId: string;
+  canReturn: boolean;
+  canManageHr: boolean;
 }) {
   const evaluationQuery = useEvaluation(evaluationId);
 
@@ -40,15 +47,25 @@ export function EvaluationDetailView({
         <EvaluationStatusBadge status={evaluation.status} />
       </div>
 
+      {canManageHr && <HrReviewSummary evaluation={evaluation} />}
+
       <div className="space-y-10">
         {evaluation.sections.map((section) => (
           <SectionForm
             key={section.id}
             evaluationId={evaluation.id}
             section={section}
+            canReturn={canReturn}
           />
         ))}
       </div>
+
+      {canManageHr && (
+        <div className="grid gap-4 md:grid-cols-2">
+          <CoachingActionsPanel evaluationId={evaluation.id} />
+          <InterventionsPanel evaluationId={evaluation.id} />
+        </div>
+      )}
     </div>
   );
 }

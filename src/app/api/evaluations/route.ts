@@ -24,6 +24,10 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ items: [] });
   }
 
+  const status = request.nextUrl.searchParams.get("status");
+  const departmentId = request.nextUrl.searchParams.get("departmentId");
+  const q = request.nextUrl.searchParams.get("q");
+
   const evaluations = await prisma.evaluation.findMany({
     where: {
       reviewCycleId,
@@ -36,6 +40,29 @@ export async function GET(request: NextRequest) {
               equals: teamLeadEmployeeId as string,
             },
           }),
+      ...(status ? { status: status as never } : {}),
+      ...(departmentId || q
+        ? {
+            employee: {
+              ...(departmentId ? { departmentId } : {}),
+              ...(q
+                ? {
+                    OR: [
+                      {
+                        firstName: {
+                          contains: q,
+                          mode: "insensitive" as const,
+                        },
+                      },
+                      {
+                        lastName: { contains: q, mode: "insensitive" as const },
+                      },
+                    ],
+                  }
+                : {}),
+            },
+          }
+        : {}),
     },
     include: {
       employee: {
@@ -44,6 +71,7 @@ export async function GET(request: NextRequest) {
           firstName: true,
           lastName: true,
           employeeNumber: true,
+          department: { select: { id: true, name: true } },
         },
       },
       sections: { select: { sectionCode: true, status: true } },
