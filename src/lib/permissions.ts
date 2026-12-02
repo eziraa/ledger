@@ -42,6 +42,7 @@ export type Permission = (typeof PERMISSIONS)[number];
 
 const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
   SYSTEM_ADMIN: [
+    "employee.read.all",
     "employee.manage",
     "org.manage",
     "cycle.manage",
