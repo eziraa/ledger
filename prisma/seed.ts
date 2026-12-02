@@ -178,7 +178,7 @@ async function main() {
     leadEmployeeByTeamId.set(spec.team.id, leadEmployee.id);
   }
 
-  // --- One team member per team (no login) so each lead has someone to evaluate ---
+  // --- One team member per team, each with an EMPLOYEE login so self-service can be tested too ---
   type MemberSpec = {
     employeeNumber: string;
     firstName: string;
@@ -228,6 +228,20 @@ async function main() {
         hireDate: new Date("2023-03-15"),
         departmentId: engineering.id,
         createdById: admin.id,
+      },
+    });
+
+    const memberEmail = `${spec.firstName.toLowerCase()}.${spec.lastName.toLowerCase()}@${DOMAIN}`;
+    await prisma.user.upsert({
+      where: { email: memberEmail },
+      update: {},
+      create: {
+        email: memberEmail,
+        displayName: `${spec.firstName} ${spec.lastName}`,
+        passwordHash,
+        roles: ["EMPLOYEE"],
+        employeeId: memberEmployee.id,
+        mustChangePassword: false,
       },
     });
 
@@ -561,9 +575,9 @@ async function main() {
   console.log(
     `  ui-lead@${DOMAIN}       TEAM_LEAD (leads Casey Nguyen on UI/Design Team)`,
   );
-  console.log(
-    "  Team members (Riley Chen, Jordan Smith, Casey Nguyen) have no login — Employee records only.",
-  );
+  console.log(`  riley.chen@${DOMAIN}    EMPLOYEE (Frontend Developer)`);
+  console.log(`  jordan.smith@${DOMAIN}  EMPLOYEE (Backend Developer)`);
+  console.log(`  casey.nguyen@${DOMAIN}  EMPLOYEE (UI/UX Designer)`);
 }
 
 main()
