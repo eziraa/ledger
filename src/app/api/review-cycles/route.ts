@@ -9,7 +9,15 @@ import { reviewCycleCreateSchema } from "@/features/review-cycles/schemas";
 export async function GET() {
   const ctx = await getAuthContext();
   if (!ctx) return apiErrors.unauthorized();
-  if (!ctx.permissions.has("cycle.manage")) return apiErrors.forbidden();
+  // Cycle management (create/open/close/reopen/archive) stays cycle.manage
+  // only (see POST below), but simply listing cycles — to pick one when
+  // browsing reports — is also needed by Team Leads, who only have
+  // report.read.team.
+  const canList =
+    ctx.permissions.has("cycle.manage") ||
+    ctx.permissions.has("report.read.all") ||
+    ctx.permissions.has("report.read.team");
+  if (!canList) return apiErrors.forbidden();
 
   const cycles = await prisma.reviewCycle.findMany({
     include: {
