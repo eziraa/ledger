@@ -8,6 +8,10 @@
  * production... isolate seed/demo data to a development-only seed script and
  * label it clearly"), this script refuses to run unless NODE_ENV !== "production".
  *
+ * Test accounts use the @ellatech.co.uk domain at the user's request, but
+ * the people and teams below are still entirely synthetic placeholders, not
+ * real Ellatech employees or org structure.
+ *
  * The 34 KPI criteria ARE taken from docs/05-kpi-framework-and-scoring.md and
  * their max-point values were reverse-engineered from Oct.pdf (see
  * src/features/scoring/scoring-engine.ts) — that part reflects real,
@@ -21,6 +25,7 @@ import bcrypt from "bcryptjs";
 import { prisma } from "../src/lib/db";
 
 const DEV_PASSWORD = "DevPassword123!";
+const DOMAIN = "ellatech.co.uk";
 
 async function main() {
   if (process.env.NODE_ENV === "production") {
@@ -48,27 +53,43 @@ async function main() {
     update: {},
     create: { name: "Frontend Team", code: "FE", departmentId: engineering.id },
   });
-
-  const admin = await prisma.user.upsert({
-    where: { email: "admin@example-corp.dev" },
+  const backendTeam = await prisma.team.upsert({
+    where: { code: "BE" },
+    update: {},
+    create: { name: "Backend Team", code: "BE", departmentId: engineering.id },
+  });
+  const uiTeam = await prisma.team.upsert({
+    where: { code: "UI" },
     update: {},
     create: {
-      email: "admin@example-corp.dev",
-      displayName: "Alex Admin",
+      name: "UI/Design Team",
+      code: "UI",
+      departmentId: engineering.id,
+    },
+  });
+
+  // --- Admin: pure system account, no employee record ---
+  const admin = await prisma.user.upsert({
+    where: { email: `admin@${DOMAIN}` },
+    update: {},
+    create: {
+      email: `admin@${DOMAIN}`,
+      displayName: "Admin",
       passwordHash,
       roles: ["SYSTEM_ADMIN"],
       mustChangePassword: false,
     },
   });
 
-  const hrReviewerEmployee = await prisma.employee.upsert({
-    where: { employeeNumber: "E-1001" },
+  // --- HR: full HR admin (can approve/publish/revise) ---
+  const hrEmployee = await prisma.employee.upsert({
+    where: { employeeNumber: "ET-1001" },
     update: {},
     create: {
-      employeeNumber: "E-1001",
-      firstName: "Harper",
-      lastName: "Reyes",
-      workEmail: "harper.reyes@example-corp.dev",
+      employeeNumber: "ET-1001",
+      firstName: "HR",
+      lastName: "Admin",
+      workEmail: `hr@${DOMAIN}`,
       jobTitle: "HR Business Partner",
       seniorityLevel: "Senior",
       hireDate: new Date("2022-01-10"),
@@ -76,90 +97,153 @@ async function main() {
       createdById: admin.id,
     },
   });
-
   await prisma.user.upsert({
-    where: { email: "harper.reyes@example-corp.dev" },
+    where: { email: `hr@${DOMAIN}` },
     update: {},
     create: {
-      email: "harper.reyes@example-corp.dev",
-      displayName: "Harper Reyes",
+      email: `hr@${DOMAIN}`,
+      displayName: "HR Admin",
       passwordHash,
-      roles: ["HR_REVIEWER"],
-      employeeId: hrReviewerEmployee.id,
+      roles: ["HR_ADMIN"],
+      employeeId: hrEmployee.id,
       mustChangePassword: false,
     },
   });
 
-  const teamLeadEmployee = await prisma.employee.upsert({
-    where: { employeeNumber: "E-2001" },
-    update: {},
-    create: {
-      employeeNumber: "E-2001",
-      firstName: "Morgan",
-      lastName: "Lee",
-      workEmail: "morgan.lee@example-corp.dev",
+  // --- Team Leads, one per team ---
+  type LeadSpec = {
+    key: string;
+    employeeNumber: string;
+    firstName: string;
+    lastName: string;
+    jobTitle: string;
+    team: { id: string; name: string };
+  };
+  const leadSpecs: LeadSpec[] = [
+    {
+      key: "front-lead",
+      employeeNumber: "ET-2001",
+      firstName: "Frontend",
+      lastName: "Lead",
       jobTitle: "Frontend Engineering Lead",
-      seniorityLevel: "Senior",
-      hireDate: new Date("2021-06-01"),
-      departmentId: engineering.id,
-      createdById: admin.id,
+      team: frontendTeam,
     },
-  });
-
-  const teamLeadUser = await prisma.user.upsert({
-    where: { email: "morgan.lee@example-corp.dev" },
-    update: {},
-    create: {
-      email: "morgan.lee@example-corp.dev",
-      displayName: "Morgan Lee",
-      passwordHash,
-      roles: ["TEAM_LEAD"],
-      employeeId: teamLeadEmployee.id,
-      mustChangePassword: false,
+    {
+      key: "backend-lead",
+      employeeNumber: "ET-2002",
+      firstName: "Backend",
+      lastName: "Lead",
+      jobTitle: "Backend Engineering Lead",
+      team: backendTeam,
     },
-  });
+    {
+      key: "ui-lead",
+      employeeNumber: "ET-2003",
+      firstName: "UI",
+      lastName: "Lead",
+      jobTitle: "UI/Design Lead",
+      team: uiTeam,
+    },
+  ];
 
-  const developerEmployee = await prisma.employee.upsert({
-    where: { employeeNumber: "E-3001" },
-    update: {},
-    create: {
-      employeeNumber: "E-3001",
+  const leadEmployeeByTeamId = new Map<string, string>();
+  for (const spec of leadSpecs) {
+    const leadEmployee = await prisma.employee.upsert({
+      where: { employeeNumber: spec.employeeNumber },
+      update: {},
+      create: {
+        employeeNumber: spec.employeeNumber,
+        firstName: spec.firstName,
+        lastName: spec.lastName,
+        workEmail: `${spec.key}@${DOMAIN}`,
+        jobTitle: spec.jobTitle,
+        seniorityLevel: "Senior",
+        hireDate: new Date("2021-06-01"),
+        departmentId: engineering.id,
+        createdById: admin.id,
+      },
+    });
+    await prisma.user.upsert({
+      where: { email: `${spec.key}@${DOMAIN}` },
+      update: {},
+      create: {
+        email: `${spec.key}@${DOMAIN}`,
+        displayName: `${spec.firstName} ${spec.lastName}`,
+        passwordHash,
+        roles: ["TEAM_LEAD"],
+        employeeId: leadEmployee.id,
+        mustChangePassword: false,
+      },
+    });
+    leadEmployeeByTeamId.set(spec.team.id, leadEmployee.id);
+  }
+
+  // --- One team member per team (no login) so each lead has someone to evaluate ---
+  type MemberSpec = {
+    employeeNumber: string;
+    firstName: string;
+    lastName: string;
+    jobTitle: string;
+    seniorityLevel: string;
+    team: { id: string; name: string };
+  };
+  const memberSpecs: MemberSpec[] = [
+    {
+      employeeNumber: "ET-3001",
       firstName: "Riley",
       lastName: "Chen",
-      workEmail: "riley.chen@example-corp.dev",
       jobTitle: "Frontend Developer",
       seniorityLevel: "Intermediate",
-      hireDate: new Date("2023-03-15"),
-      departmentId: engineering.id,
-      createdById: admin.id,
+      team: frontendTeam,
     },
-  });
+    {
+      employeeNumber: "ET-3002",
+      firstName: "Jordan",
+      lastName: "Smith",
+      jobTitle: "Backend Developer",
+      seniorityLevel: "Intermediate",
+      team: backendTeam,
+    },
+    {
+      employeeNumber: "ET-3003",
+      firstName: "Casey",
+      lastName: "Nguyen",
+      jobTitle: "UI/UX Designer",
+      seniorityLevel: "Intermediate",
+      team: uiTeam,
+    },
+  ];
 
-  await prisma.user.upsert({
-    where: { email: "riley.chen@example-corp.dev" },
-    update: {},
-    create: {
-      email: "riley.chen@example-corp.dev",
-      displayName: "Riley Chen",
-      passwordHash,
-      roles: ["EMPLOYEE"],
-      employeeId: developerEmployee.id,
-      mustChangePassword: false,
-    },
-  });
+  for (const spec of memberSpecs) {
+    const memberEmployee = await prisma.employee.upsert({
+      where: { employeeNumber: spec.employeeNumber },
+      update: {},
+      create: {
+        employeeNumber: spec.employeeNumber,
+        firstName: spec.firstName,
+        lastName: spec.lastName,
+        workEmail: `${spec.firstName.toLowerCase()}.${spec.lastName.toLowerCase()}@${DOMAIN}`,
+        jobTitle: spec.jobTitle,
+        seniorityLevel: spec.seniorityLevel,
+        hireDate: new Date("2023-03-15"),
+        departmentId: engineering.id,
+        createdById: admin.id,
+      },
+    });
 
-  await prisma.employeeAssignment.upsert({
-    where: { id: `seed-assignment-${developerEmployee.id}` },
-    update: {},
-    create: {
-      id: `seed-assignment-${developerEmployee.id}`,
-      employeeId: developerEmployee.id,
-      teamId: frontendTeam.id,
-      teamLeadEmployeeId: teamLeadEmployee.id,
-      effectiveFrom: new Date("2023-03-15"),
-      createdById: admin.id,
-    },
-  });
+    await prisma.employeeAssignment.upsert({
+      where: { id: `seed-assignment-${memberEmployee.id}` },
+      update: {},
+      create: {
+        id: `seed-assignment-${memberEmployee.id}`,
+        employeeId: memberEmployee.id,
+        teamId: spec.team.id,
+        teamLeadEmployeeId: leadEmployeeByTeamId.get(spec.team.id),
+        effectiveFrom: new Date("2023-03-15"),
+        createdById: admin.id,
+      },
+    });
+  }
 
   // --- KPI criteria catalogue (docs/05), max points reverse-engineered from Oct.pdf ---
   const existingSet = await prisma.criteriaSet.findFirst({
@@ -464,13 +548,22 @@ async function main() {
     "Seed complete. Dev login accounts (password for all: %s):",
     DEV_PASSWORD,
   );
-  console.log("  admin@example-corp.dev       SYSTEM_ADMIN");
-  console.log("  harper.reyes@example-corp.dev HR_REVIEWER");
+  console.log(`  admin@${DOMAIN}         SYSTEM_ADMIN`);
   console.log(
-    "  morgan.lee@example-corp.dev   TEAM_LEAD (leads Riley Chen on Frontend Team)",
+    `  hr@${DOMAIN}            HR_ADMIN (leads HR compliance company-wide)`,
   );
-  console.log("  riley.chen@example-corp.dev   EMPLOYEE");
-  void teamLeadUser;
+  console.log(
+    `  front-lead@${DOMAIN}    TEAM_LEAD (leads Riley Chen on Frontend Team)`,
+  );
+  console.log(
+    `  backend-lead@${DOMAIN}  TEAM_LEAD (leads Jordan Smith on Backend Team)`,
+  );
+  console.log(
+    `  ui-lead@${DOMAIN}       TEAM_LEAD (leads Casey Nguyen on UI/Design Team)`,
+  );
+  console.log(
+    "  Team members (Riley Chen, Jordan Smith, Casey Nguyen) have no login — Employee records only.",
+  );
 }
 
 main()
