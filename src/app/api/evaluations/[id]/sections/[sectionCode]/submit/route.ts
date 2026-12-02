@@ -7,6 +7,7 @@ import { recordAuditEvent } from "@/lib/audit";
 import { prisma } from "@/lib/db";
 import { isTeamLeadOfEvaluation } from "@/features/evaluations/authorization";
 import { computeEvaluationStatus } from "@/features/evaluations/status";
+import { notifyMany } from "@/lib/notifications";
 import type { SectionCode } from "@/generated/prisma/client";
 
 const EDITABLE_SECTION_STATUSES = ["NOT_STARTED", "DRAFT", "RETURNED"] as const;
@@ -96,6 +97,33 @@ export async function POST(
       where: { id: evaluationId },
       data: { status: newEvaluationStatus },
     });
+  }
+
+  // docs/04 section 7: "Team Lead submitted: notify HR" — fires once both
+  // Team Lead sections are in (not on every individual section submit).
+  if (
+    isTeamLeadSection &&
+    newEvaluationStatus === "TEAM_LEAD_SUBMITTED" &&
+    evaluation.status !== "TEAM_LEAD_SUBMITTED"
+  ) {
+    const [employee, hrUsers] = await Promise.all([
+      prisma.employee.findUnique({ where: { id: evaluation.employeeId } }),
+      prisma.user.findMany({
+        where: {
+          roles: { hasSome: ["HR_ADMIN", "HR_REVIEWER"] },
+          status: "ACTIVE",
+        },
+      }),
+    ]);
+    await notifyMany(
+      hrUsers.map((u) => u.id),
+      {
+        type: "SECTION_SUBMITTED",
+        title: "Team Lead sections submitted",
+        message: `${employee?.firstName} ${employee?.lastName}'s Technical and Interpersonal sections are ready for HR review.`,
+        link: `/evaluations/${evaluationId}`,
+      },
+    );
   }
 
   await recordAuditEvent({

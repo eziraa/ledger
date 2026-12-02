@@ -71,6 +71,7 @@ model User {
   interventionsCreated   OperationalIntervention[] @relation("InterventionCreatedBy")
   auditEvents            AuditEvent[]
   passwordResetTokens    PasswordResetToken[]
+  notifications          Notification[]
 
   @@index([status])
 }
@@ -544,4 +545,33 @@ model AuditEvent {
   @@index([entityType, entityId])
   @@index([actorId])
   @@index([timestamp])
+}
+
+// ---------------------------------------------------------------------------
+// Notifications (in-app only — docs/13 Q32 "which channels are approved" is
+// unresolved, so email/other channels are deliberately out of scope here;
+// this is built behind the same data shape so a channel can be added later
+// without reworking the trigger points).
+// ---------------------------------------------------------------------------
+
+enum NotificationType {
+  CYCLE_OPENED
+  SECTION_SUBMITTED
+  SECTION_RETURNED
+  EVALUATION_PUBLISHED
+}
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      NotificationType
+  title     String
+  message   String
+  link      String?
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  @@index([userId, readAt])
+  @@index([userId, createdAt])
 }

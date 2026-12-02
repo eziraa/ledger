@@ -83,17 +83,26 @@ report): this stack; the reverse-engineered scoring formula adopted as a **provi
 (`ScoringConfig.isProvisional = true` until HR signs off); the employee self-service portal enabled
 for v1; and System Admins granted full HR-content visibility.
 
-Phase 1 (Foundation and access), Phase 2 (Organization and employee directory), and Phase 3 (Review
-cycle and criteria configuration) are complete. Highlights: role-aware navigation; Auth.js Credentials
-authentication with server-side permission resolution re-read from the database on every request
-(never trusted from the session token alone); effective-dated Team Lead assignments with server-side
-self-review prevention; versioned, immutable criteria sets and scoring configs; a cycle-opening flow
-that generates evaluations only for eligible employees and records exactly who was skipped and why;
-and a scoring engine with unit tests reproducing the supplied `Oct.pdf`'s 85.4/100 exactly. See
-`docs/12-implementation-roadmap.md` for the remaining phases.
+All 7 phases from `docs/12-implementation-roadmap.md` are complete:
 
-The development database is a Neon-hosted Postgres project (connection string in the untracked
-`.env`), not local Postgres — switch `DATABASE_URL` if you want to point this at a different database.
+1. **Foundation and access** — role-aware navigation; Auth.js Credentials authentication with
+   server-side permission resolution re-read from the database on every request (never trusted from
+   the session token alone).
+2. **Organization and employee directory** — effective-dated Team Lead assignments with server-side
+   self-review prevention.
+3. **Review cycle and criteria configuration** — versioned, immutable criteria sets and scoring
+   configs; opening a cycle generates evaluations only for eligible employees and records exactly who
+   was skipped and why.
+4. **Team Lead evaluation workspace** — the rating/comment form, save-draft vs. submit, locked
+   sections, return-for-correction.
+5. **HR evaluation and oversight** — company-wide dashboard, validate/approve/publish, coaching
+   actions, operational interventions.
+6. **Ledger report, self-service, acknowledgement, revisions** — print-friendly report matching the
+   supplied `Oct.pdf`'s structure (and its 85.4/100 reproduced exactly by the scoring engine's unit
+   tests); employee self-service; a conservative, HR_ADMIN-only post-publication revision workflow.
+7. **Audit log UI, in-app notifications, hardening** — searchable audit log; in-app notifications
+   (bell icon) for cycle-opened/section-submitted/section-returned/evaluation-published, with no
+   external email provider dependency since that channel decision is still open (docs/13 Q32).
 
 ## Getting started (development)
 
@@ -102,7 +111,7 @@ Prerequisites: Node.js 20+, a PostgreSQL database (Neon or local).
 ```bash
 cp .env.example .env        # fill in DATABASE_URL / AUTH_SECRET for your machine
 npm install
-npm run prisma:migrate      # creates the schema in your local database
+npm run prisma:migrate      # creates the schema in your database
 npm run db:seed             # DEV ONLY — synthetic demo accounts, see prisma/seed.ts
 npm run dev
 ```
@@ -111,9 +120,34 @@ Seeded dev accounts (password `DevPassword123!` for all, see `prisma/seed.ts`):
 
 | Email | Role |
 |---|---|
-| `admin@example-corp.dev` | System Admin |
-| `harper.reyes@example-corp.dev` | HR Reviewer |
-| `morgan.lee@example-corp.dev` | Team Lead (leads Riley Chen) |
-| `riley.chen@example-corp.dev` | Employee |
+| `admin@ellatech.co.uk` | System Admin |
+| `hr@ellatech.co.uk` | HR Admin |
+| `front-lead@ellatech.co.uk` | Team Lead — Frontend Team |
+| `backend-lead@ellatech.co.uk` | Team Lead — Backend Team |
+| `ui-lead@ellatech.co.uk` | Team Lead — UI/Design Team |
+| `riley.chen@ellatech.co.uk` | Employee — Frontend Developer |
+| `jordan.smith@ellatech.co.uk` | Employee — Backend Developer |
+| `casey.nguyen@ellatech.co.uk` | Employee — UI/UX Designer |
 
 Quality gates: `npm run typecheck`, `npm run lint`, `npm test`, `npm run format:check`, `npm run build`.
+
+## Deployment notes
+
+- **Env vars**: `DATABASE_URL`, `AUTH_SECRET` (`npx auth secret`), `NEXTAUTH_URL` (the deployed origin).
+  Never commit `.env`.
+- **Migrations**: run `npx prisma migrate deploy` against the production database before starting the
+  app. If the database is Neon (or anything else fronted by a transaction-mode connection pooler),
+  `prisma migrate dev`'s shadow-database step can hang indefinitely through the pooled connection —
+  this bit us during development. `prisma db push` (no shadow DB needed) or pointing migrations at
+  Neon's **unpooled** connection string avoids it; `migrate deploy` itself does not need a shadow
+  database and is unaffected.
+- **Seeding**: `prisma/seed.ts` refuses to run when `NODE_ENV=production` — it is for development
+  only and must never be run against a real company database.
+- **Known dependency advisory**: `npm audit` flags a high-severity ReDoS in `effect` via
+  `@prisma/config`, a build-time-only Prisma CLI dependency not reachable by runtime/user input; left
+  unpatched deliberately rather than downgrading Prisma (see Phase 1 notes in git history).
+- **Scoring formula and section-weight bands remain provisional** (`ScoringConfig.isProvisional`):
+  do not represent the computed score as final/official in any company communication until HR and
+  leadership sign off on docs/13's open questions (Q1-7).
+- **Notification channel**: in-app only. Email/Slack/etc. require an explicit company decision
+  (docs/13 Q32) before adding a provider.

@@ -5,6 +5,9 @@ import { apiErrors } from "@/lib/api/errors";
 import { recordAuditEvent } from "@/lib/audit";
 import { prisma } from "@/lib/db";
 import { returnSectionSchema } from "@/features/evaluations/schemas";
+import { notifyMany } from "@/lib/notifications";
+
+type AssignmentSnapshotShape = { teamLeadEmployeeId: string | null };
 
 export async function POST(
   request: NextRequest,
@@ -17,7 +20,7 @@ export async function POST(
   const { id: evaluationId, sectionCode } = await params;
   const evaluation = await prisma.evaluation.findUnique({
     where: { id: evaluationId },
-    include: { sections: true },
+    include: { sections: true, employee: true },
   });
   if (!evaluation) return apiErrors.notFound();
 
@@ -77,6 +80,24 @@ export async function POST(
     reason: parsed.data.reason,
     metadata: { evaluationId, sectionCode },
   });
+
+  // docs/04 section 7: "Returned: notify assigned Team Lead with reason."
+  const teamLeadEmployeeId = (
+    evaluation.assignmentSnapshot as AssignmentSnapshotShape
+  ).teamLeadEmployeeId;
+  if (teamLeadEmployeeId) {
+    const teamLeadUser = await prisma.user.findUnique({
+      where: { employeeId: teamLeadEmployeeId },
+    });
+    if (teamLeadUser) {
+      await notifyMany([teamLeadUser.id], {
+        type: "SECTION_RETURNED",
+        title: `${sectionCode.replace("_", " ")} returned for correction`,
+        message: `${evaluation.employee.firstName} ${evaluation.employee.lastName}'s ${sectionCode.replace("_", " ").toLowerCase()} section was returned: ${parsed.data.reason}`,
+        link: `/evaluations/${evaluationId}`,
+      });
+    }
+  }
 
   const updated = await prisma.evaluation.findUnique({
     where: { id: evaluationId },

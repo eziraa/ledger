@@ -5,6 +5,9 @@ import { getAuthContext } from "@/lib/auth/context";
 import { apiErrors } from "@/lib/api/errors";
 import { recordAuditEvent } from "@/lib/audit";
 import { prisma } from "@/lib/db";
+import { notifyMany } from "@/lib/notifications";
+
+type AssignmentSnapshotShape = { teamLeadEmployeeId: string | null };
 
 export async function POST(
   _request: NextRequest,
@@ -38,6 +41,28 @@ export async function POST(
     before,
     after: evaluation,
   });
+
+  // docs/04 section 7: "Published: notify employee and relevant manager
+  // according to policy." The employee portal is enabled, so the employee
+  // gets notified too — only if they have a login account.
+  const teamLeadEmployeeId = (
+    evaluation.assignmentSnapshot as AssignmentSnapshotShape
+  ).teamLeadEmployeeId;
+  const [employeeUser, teamLeadUser] = await Promise.all([
+    prisma.user.findUnique({ where: { employeeId: evaluation.employeeId } }),
+    teamLeadEmployeeId
+      ? prisma.user.findUnique({ where: { employeeId: teamLeadEmployeeId } })
+      : Promise.resolve(null),
+  ]);
+  await notifyMany(
+    [employeeUser?.id, teamLeadUser?.id].filter((v): v is string => !!v),
+    {
+      type: "EVALUATION_PUBLISHED",
+      title: "A review has been published",
+      message: "Your performance review for this cycle has been published.",
+      link: `/evaluations/${id}/report`,
+    },
+  );
 
   return NextResponse.json(evaluation);
 }

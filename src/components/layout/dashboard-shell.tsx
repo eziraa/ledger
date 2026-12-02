@@ -21,6 +21,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { NotificationBell } from "@/components/layout/notification-bell";
 
 type NavSection = { heading: string; items: { href: string; label: string }[] };
 
@@ -124,7 +125,8 @@ export function DashboardShell({
             </Sheet>
             <span className="font-semibold">Employee Ledger</span>
           </div>
-          <div className="ml-auto">
+          <div className="ml-auto flex items-center gap-1">
+            <NotificationBell />
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" className="gap-2 px-2">

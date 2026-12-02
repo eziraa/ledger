@@ -5,7 +5,10 @@ import { getAuthContext } from "@/lib/auth/context";
 import { apiErrors } from "@/lib/api/errors";
 import { recordAuditEvent } from "@/lib/audit";
 import { prisma } from "@/lib/db";
+import { notifyMany } from "@/lib/notifications";
 import { generateEvaluationsForCycle } from "@/features/review-cycles/generate-evaluations";
+
+type AssignmentSnapshotShape = { teamLeadEmployeeId: string | null };
 
 export async function POST(
   _request: NextRequest,
@@ -39,6 +42,47 @@ export async function POST(
     after: cycle,
     metadata: generation,
   });
+
+  // Notify every Team Lead who now has at least one evaluation in this
+  // cycle, plus all active HR users (docs/04 section 7: "Cycle opened:
+  // notify relevant Team Leads and HR").
+  const evaluations = await prisma.evaluation.findMany({
+    where: { reviewCycleId: id },
+    select: { assignmentSnapshot: true },
+  });
+  const teamLeadEmployeeIds = [
+    ...new Set(
+      evaluations
+        .map(
+          (e) =>
+            (e.assignmentSnapshot as AssignmentSnapshotShape)
+              .teamLeadEmployeeId,
+        )
+        .filter((v): v is string => !!v),
+    ),
+  ];
+  const [teamLeadUsers, hrUsers] = await Promise.all([
+    teamLeadEmployeeIds.length > 0
+      ? prisma.user.findMany({
+          where: { employeeId: { in: teamLeadEmployeeIds }, status: "ACTIVE" },
+        })
+      : Promise.resolve([]),
+    prisma.user.findMany({
+      where: {
+        roles: { hasSome: ["HR_ADMIN", "HR_REVIEWER"] },
+        status: "ACTIVE",
+      },
+    }),
+  ]);
+  await notifyMany(
+    [...teamLeadUsers.map((u) => u.id), ...hrUsers.map((u) => u.id)],
+    {
+      type: "CYCLE_OPENED",
+      title: `Review cycle opened: ${cycle.name}`,
+      message: `${cycle.name} is now open. ${generation.created} evaluation(s) were generated.`,
+      link: "/review-cycles",
+    },
+  );
 
   return NextResponse.json({ cycle, generation });
 }
