@@ -83,15 +83,21 @@ report): this stack; the reverse-engineered scoring formula adopted as a **provi
 (`ScoringConfig.isProvisional = true` until HR signs off); the employee self-service portal enabled
 for v1; and System Admins granted full HR-content visibility.
 
-Phase 1 (Foundation and access) is complete: role-aware navigation, Auth.js Credentials
-authentication, server-side permission resolution re-read from the database on every request (never
-trusted from the session token alone), the full Prisma data model, and the versioned scoring engine
-with unit tests reproducing the supplied `Oct.pdf`'s 85.4/100 exactly. See `docs/12-implementation-roadmap.md`
-for the remaining phases.
+Phase 1 (Foundation and access), Phase 2 (Organization and employee directory), and Phase 3 (Review
+cycle and criteria configuration) are complete. Highlights: role-aware navigation; Auth.js Credentials
+authentication with server-side permission resolution re-read from the database on every request
+(never trusted from the session token alone); effective-dated Team Lead assignments with server-side
+self-review prevention; versioned, immutable criteria sets and scoring configs; a cycle-opening flow
+that generates evaluations only for eligible employees and records exactly who was skipped and why;
+and a scoring engine with unit tests reproducing the supplied `Oct.pdf`'s 85.4/100 exactly. See
+`docs/12-implementation-roadmap.md` for the remaining phases.
+
+The development database is a Neon-hosted Postgres project (connection string in the untracked
+`.env`), not local Postgres — switch `DATABASE_URL` if you want to point this at a different database.
 
 ## Getting started (development)
 
-Prerequisites: Node.js 20+, a local PostgreSQL server.
+Prerequisites: Node.js 20+, a PostgreSQL database (Neon or local).
 
 ```bash
 cp .env.example .env        # fill in DATABASE_URL / AUTH_SECRET for your machine
