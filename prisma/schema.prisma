@@ -1,0 +1,547 @@
+// Employee Performance & HR Ledger System — data model
+//
+// This schema implements the conceptual model in docs/08-data-model-and-api-contracts.md,
+// adapted to Prisma + PostgreSQL. Key design decisions (see AI_MASTER_PROMPT.md discovery
+// report for rationale):
+// - No existing backend/auth was found in the repo, so this is a new Next.js API +
+//   Postgres + Auth.js (Credentials) backend, approved by the user during discovery.
+// - Criteria and scoring are versioned via immutable `CriteriaSet` / `ScoringConfig`
+//   snapshots referenced by `ReviewCycle`, never mutated in place once a cycle uses them.
+// - `Evaluation` rows are never overwritten after publication; corrections create a new
+//   revision row linked via `supersedesId`, preserving the original.
+// - Team Lead scope is derived at query time from `EmployeeAssignment` (effective-dated),
+//   never from a client-supplied team/employee id.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------------------------------------------------------------------------
+// Identity & access
+// ---------------------------------------------------------------------------
+
+enum UserRole {
+  SYSTEM_ADMIN
+  HR_ADMIN
+  HR_REVIEWER
+  TEAM_LEAD
+  EMPLOYEE
+}
+
+enum UserStatus {
+  ACTIVE
+  DISABLED
+}
+
+model User {
+  id                 String     @id @default(cuid())
+  email              String     @unique
+  passwordHash       String
+  displayName        String
+  roles              UserRole[]
+  status             UserStatus @default(ACTIVE)
+  mustChangePassword Boolean    @default(true)
+
+  // Links a logged-in user to their employee record, when they are also an employee
+  // (every Team Lead and every self-service Employee must have this set).
+  employeeId String?   @unique
+  employee   Employee? @relation(fields: [employeeId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  createdEmployees       Employee[]                @relation("EmployeeCreatedBy")
+  createdAssignments     EmployeeAssignment[]      @relation("AssignmentCreatedBy")
+  createdCriteriaSets    CriteriaSet[]             @relation("CriteriaSetCreatedBy")
+  createdScoringConfigs  ScoringConfig[]           @relation("ScoringConfigCreatedBy")
+  createdCycles          ReviewCycle[]             @relation("CycleCreatedBy")
+  publishedEvaluations   Evaluation[]              @relation("EvaluationPublishedBy")
+  ratingsGiven           CriterionRating[]         @relation("CriterionRatedBy")
+  sectionsSubmitted      EvaluationSection[]       @relation("SectionSubmittedBy")
+  sectionsApproved       EvaluationSection[]       @relation("SectionApprovedBy")
+  returnEvents           ReturnEvent[]             @relation("ReturnEventBy")
+  coachingActionsOwned   CoachingAction[]          @relation("CoachingActionOwner")
+  coachingActionsCreated CoachingAction[]          @relation("CoachingActionCreatedBy")
+  interventionsOwned     OperationalIntervention[] @relation("InterventionOwner")
+  interventionsCreated   OperationalIntervention[] @relation("InterventionCreatedBy")
+  auditEvents            AuditEvent[]
+  passwordResetTokens    PasswordResetToken[]
+
+  @@index([status])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
+// ---------------------------------------------------------------------------
+// Organization
+// ---------------------------------------------------------------------------
+
+enum OrgUnitStatus {
+  ACTIVE
+  INACTIVE
+}
+
+model Department {
+  id     String        @id @default(cuid())
+  name   String
+  code   String        @unique
+  status OrgUnitStatus @default(ACTIVE)
+
+  teams     Team[]
+  employees Employee[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Team {
+  id           String        @id @default(cuid())
+  departmentId String
+  department   Department    @relation(fields: [departmentId], references: [id])
+  name         String
+  code         String        @unique
+  status       OrgUnitStatus @default(ACTIVE)
+
+  assignments EmployeeAssignment[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+enum EmploymentStatus {
+  ACTIVE
+  ON_LEAVE
+  CONTRACTOR
+  TERMINATED
+}
+
+model Employee {
+  id               String           @id @default(cuid())
+  employeeNumber   String           @unique
+  firstName        String
+  lastName         String
+  workEmail        String           @unique
+  employmentStatus EmploymentStatus @default(ACTIVE)
+  hireDate         DateTime
+  endDate          DateTime?
+  jobTitle         String
+  seniorityLevel   String
+  departmentId     String
+  department       Department       @relation(fields: [departmentId], references: [id])
+
+  createdById String?
+  createdBy   User?   @relation("EmployeeCreatedBy", fields: [createdById], references: [id])
+
+  user User?
+
+  assignments        EmployeeAssignment[] @relation("AssignmentEmployee")
+  ledTeamAssignments EmployeeAssignment[] @relation("AssignmentTeamLead")
+  evaluations        Evaluation[]
+  acknowledgements   Acknowledgement[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([departmentId])
+  @@index([employmentStatus])
+}
+
+enum AssignmentType {
+  PRIMARY
+  ADDITIONAL
+}
+
+/// Effective-dated record of which team (and team lead) an employee belongs to.
+/// This is the ONLY source of truth for Team Lead scope resolution — a review
+/// always resolves the assignment effective on its cycle's period, never the
+/// employee's current-day assignment, so changing teams cannot rewrite history.
+model EmployeeAssignment {
+  id                 String         @id @default(cuid())
+  employeeId         String
+  employee           Employee       @relation("AssignmentEmployee", fields: [employeeId], references: [id])
+  teamId             String
+  team               Team           @relation(fields: [teamId], references: [id])
+  teamLeadEmployeeId String?
+  teamLeadEmployee   Employee?      @relation("AssignmentTeamLead", fields: [teamLeadEmployeeId], references: [id])
+  assignmentType     AssignmentType @default(PRIMARY)
+  effectiveFrom      DateTime
+  effectiveTo        DateTime?
+
+  createdById String?
+  createdBy   User?    @relation("AssignmentCreatedBy", fields: [createdById], references: [id])
+  createdAt   DateTime @default(now())
+
+  @@index([employeeId, effectiveFrom, effectiveTo])
+  @@index([teamLeadEmployeeId, effectiveFrom, effectiveTo])
+  @@index([teamId])
+}
+
+// ---------------------------------------------------------------------------
+// KPI criteria catalogue (versioned via immutable sets)
+// ---------------------------------------------------------------------------
+
+enum SectionCode {
+  TECHNICAL
+  INTERPERSONAL
+  HR_COMPLIANCE
+}
+
+enum SectionOwnerRole {
+  TEAM_LEAD
+  HR
+}
+
+enum CriteriaSetStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+/// An immutable (once published) bundle of criteria used by one or more review
+/// cycles. Editing published criteria creates a NEW set rather than mutating
+/// this one, so historical reviews remain reproducible.
+model CriteriaSet {
+  id     String            @id @default(cuid())
+  name   String
+  status CriteriaSetStatus @default(DRAFT)
+
+  createdById String?
+  createdBy   User?     @relation("CriteriaSetCreatedBy", fields: [createdById], references: [id])
+  createdAt   DateTime  @default(now())
+  publishedAt DateTime?
+
+  criteria     KpiCriterion[]
+  reviewCycles ReviewCycle[]
+}
+
+model KpiCriterion {
+  id               String           @id @default(cuid())
+  criteriaSetId    String
+  criteriaSet      CriteriaSet      @relation(fields: [criteriaSetId], references: [id])
+  code             String
+  sectionCode      SectionCode
+  ownerRole        SectionOwnerRole
+  name             String
+  description      String
+  ratingGuidance   Json?
+  maxPoints        Decimal          @db.Decimal(6, 2)
+  required         Boolean          @default(true)
+  commentRequired  Boolean          @default(false)
+  evidenceRequired Boolean          @default(false)
+  active           Boolean          @default(true)
+  displayOrder     Int
+
+  ratings CriterionRating[]
+
+  @@unique([criteriaSetId, code])
+  @@index([criteriaSetId, sectionCode])
+}
+
+enum ScoringConfigStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+/// Versioned scoring rules referenced by a review cycle. `isProvisional` must
+/// stay true until HR/leadership formally approves the formula — see
+/// docs/13-open-business-decisions.md Q1-7. While provisional, UI must label
+/// the overall score as unofficial.
+model ScoringConfig {
+  id                              String              @id @default(cuid())
+  name                            String
+  status                          ScoringConfigStatus @default(DRAFT)
+  isProvisional                   Boolean             @default(true)
+  roundingPrecision               Int                 @default(1)
+  allowPublishWithMissingCriteria Boolean             @default(false)
+
+  createdById String?
+  createdBy   User?     @relation("ScoringConfigCreatedBy", fields: [createdById], references: [id])
+  createdAt   DateTime  @default(now())
+  publishedAt DateTime?
+
+  reviewCycles ReviewCycle[]
+}
+
+// ---------------------------------------------------------------------------
+// Review cycles
+// ---------------------------------------------------------------------------
+
+enum CycleStatus {
+  DRAFT
+  OPEN
+  IN_PROGRESS
+  CLOSING
+  CLOSED
+  ARCHIVED
+}
+
+model ReviewCycle {
+  id          String      @id @default(cuid())
+  name        String      @unique
+  periodStart DateTime
+  periodEnd   DateTime
+  opensAt     DateTime
+  dueAt       DateTime
+  closesAt    DateTime
+  status      CycleStatus @default(DRAFT)
+
+  criteriaSetId   String
+  criteriaSet     CriteriaSet   @relation(fields: [criteriaSetId], references: [id])
+  scoringConfigId String
+  scoringConfig   ScoringConfig @relation(fields: [scoringConfigId], references: [id])
+
+  reopenedReason String?
+  reopenedAt     DateTime?
+
+  createdById String?
+  createdBy   User?    @relation("CycleCreatedBy", fields: [createdById], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  evaluations Evaluation[]
+
+  @@index([status])
+}
+
+// ---------------------------------------------------------------------------
+// Evaluations
+// ---------------------------------------------------------------------------
+
+enum EvaluationStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  TEAM_LEAD_SUBMITTED
+  HR_REVIEW
+  RETURNED
+  HR_APPROVED
+  PUBLISHED
+  ACKNOWLEDGED
+}
+
+/// One employee's evaluation for one cycle. Never updated after publication
+/// except via a new revision row (`supersedesId`); the original is preserved.
+model Evaluation {
+  id            String           @id @default(cuid())
+  employeeId    String
+  employee      Employee         @relation(fields: [employeeId], references: [id])
+  reviewCycleId String
+  reviewCycle   ReviewCycle      @relation(fields: [reviewCycleId], references: [id])
+  status        EvaluationStatus @default(NOT_STARTED)
+
+  /// Snapshot of department/team/team-lead/job-title/seniority at generation time,
+  /// so the ledger report remains reproducible even if the employee's org
+  /// assignment changes later.
+  assignmentSnapshot Json
+
+  overallPoints      Decimal?  @db.Decimal(6, 2)
+  overallMaxPoints   Decimal?  @db.Decimal(6, 2)
+  overallPercentage  Decimal?  @db.Decimal(5, 2)
+  overallStatusLabel String?
+  scoreCalculatedAt  DateTime?
+
+  revisionNumber Int         @default(1)
+  supersedesId   String?     @unique
+  supersedes     Evaluation? @relation("EvaluationRevision", fields: [supersedesId], references: [id])
+  supersededBy   Evaluation? @relation("EvaluationRevision")
+  revisionReason String?
+
+  publishedAt   DateTime?
+  publishedById String?
+  publishedBy   User?     @relation("EvaluationPublishedBy", fields: [publishedById], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  sections                 EvaluationSection[]
+  coachingActions          CoachingAction[]
+  operationalInterventions OperationalIntervention[]
+  acknowledgement          Acknowledgement?
+  returnEvents             ReturnEvent[]
+
+  @@unique([employeeId, reviewCycleId, revisionNumber])
+  @@index([reviewCycleId, status])
+  @@index([employeeId])
+}
+
+enum SectionStatus {
+  NOT_STARTED
+  DRAFT
+  SUBMITTED
+  RETURNED
+  APPROVED
+}
+
+model EvaluationSection {
+  id           String           @id @default(cuid())
+  evaluationId String
+  evaluation   Evaluation       @relation(fields: [evaluationId], references: [id], onDelete: Cascade)
+  sectionCode  SectionCode
+  ownerRole    SectionOwnerRole
+  status       SectionStatus    @default(NOT_STARTED)
+
+  submittedAt   DateTime?
+  submittedById String?
+  submittedBy   User?     @relation("SectionSubmittedBy", fields: [submittedById], references: [id])
+
+  approvedAt   DateTime?
+  approvedById String?
+  approvedBy   User?     @relation("SectionApprovedBy", fields: [approvedById], references: [id])
+
+  returnedAt   DateTime?
+  returnReason String?
+
+  ratings CriterionRating[]
+
+  @@unique([evaluationId, sectionCode])
+}
+
+model CriterionRating {
+  id                  String            @id @default(cuid())
+  evaluationSectionId String
+  evaluationSection   EvaluationSection @relation(fields: [evaluationSectionId], references: [id], onDelete: Cascade)
+  criterionId         String
+  criterion           KpiCriterion      @relation(fields: [criterionId], references: [id])
+
+  rating           Int? // 1-5, null = not yet rated (never treat as 0)
+  calculatedPoints Decimal? @db.Decimal(6, 2)
+  comment          String?
+  evidenceUrl      String?
+
+  ratedById String?
+  ratedBy   User?     @relation("CriterionRatedBy", fields: [ratedById], references: [id])
+  ratedAt   DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([evaluationSectionId, criterionId])
+}
+
+/// One record per return-to-Team-Lead event, so the full correction history
+/// survives even though `EvaluationSection.returnReason` only holds the latest.
+model ReturnEvent {
+  id           String      @id @default(cuid())
+  evaluationId String
+  evaluation   Evaluation  @relation(fields: [evaluationId], references: [id], onDelete: Cascade)
+  sectionCode  SectionCode
+  reason       String
+
+  returnedById String
+  returnedBy   User     @relation("ReturnEventBy", fields: [returnedById], references: [id])
+  returnedAt   DateTime @default(now())
+
+  @@index([evaluationId])
+}
+
+// ---------------------------------------------------------------------------
+// Coaching, interventions, acknowledgement
+// ---------------------------------------------------------------------------
+
+enum ActionStatus {
+  OPEN
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum Visibility {
+  INTERNAL_ONLY
+  EMPLOYEE_VISIBLE
+}
+
+model CoachingAction {
+  id           String     @id @default(cuid())
+  evaluationId String
+  evaluation   Evaluation @relation(fields: [evaluationId], references: [id], onDelete: Cascade)
+
+  title          String
+  description    String
+  ownerId        String?
+  owner          User?        @relation("CoachingActionOwner", fields: [ownerId], references: [id])
+  dueDate        DateTime?
+  status         ActionStatus @default(OPEN)
+  visibility     Visibility   @default(INTERNAL_ONLY)
+  completionNote String?
+
+  createdById String
+  createdBy   User     @relation("CoachingActionCreatedBy", fields: [createdById], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([evaluationId])
+}
+
+enum ConcernStatus {
+  NOMINAL_COMPLIANCE
+  CONCERN_FLAGGED
+}
+
+model OperationalIntervention {
+  id           String     @id @default(cuid())
+  evaluationId String
+  evaluation   Evaluation @relation(fields: [evaluationId], references: [id], onDelete: Cascade)
+
+  concernStatus ConcernStatus @default(NOMINAL_COMPLIANCE)
+  details       String?
+  severity      String?
+  visibility    Visibility    @default(INTERNAL_ONLY)
+  ownerId       String?
+  owner         User?         @relation("InterventionOwner", fields: [ownerId], references: [id])
+  followUpDate  DateTime?
+
+  createdById String
+  createdBy   User     @relation("InterventionCreatedBy", fields: [createdById], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([evaluationId])
+}
+
+model Acknowledgement {
+  id               String     @id @default(cuid())
+  evaluationId     String     @unique
+  evaluation       Evaluation @relation(fields: [evaluationId], references: [id], onDelete: Cascade)
+  employeeId       String
+  employee         Employee   @relation(fields: [employeeId], references: [id])
+  acknowledgedAt   DateTime   @default(now())
+  statementVersion String
+}
+
+// ---------------------------------------------------------------------------
+// Audit
+// ---------------------------------------------------------------------------
+
+model AuditEvent {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actor      User?    @relation(fields: [actorId], references: [id])
+  action     String
+  entityType String
+  entityId   String
+  reason     String?
+  before     Json?
+  after      Json?
+  metadata   Json?
+  requestId  String?
+  timestamp  DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([actorId])
+  @@index([timestamp])
+}
