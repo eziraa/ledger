@@ -133,6 +133,28 @@ Quality gates: `npm run typecheck`, `npm run lint`, `npm test`, `npm run format:
 
 ## Deployment notes
 
+### Deploying to Vercel
+
+1. In the Vercel project's **Settings → Environment Variables**, set:
+   - `DATABASE_URL` — your Postgres connection string. For Neon, use the **pooled** ("-pooler")
+     connection string here (serverless functions open many short-lived connections; pooling keeps
+     that under Postgres's connection limit).
+   - `AUTH_SECRET` — generate with `npx auth secret` (or `openssl rand -base64 32`), a value distinct
+     from any local dev secret.
+   - `NEXTAUTH_URL` — the deployment's actual URL (e.g. `https://your-app.vercel.app`).
+2. Before the first deploy serves real traffic, apply the schema from your own machine (not from
+   Vercel's build — see the migrations note below):
+   ```bash
+   DATABASE_URL="<same value as the Vercel env var>" npx prisma migrate deploy
+   ```
+3. Push/deploy. The `postinstall` script (`prisma generate`) runs automatically on `npm install`, so
+   Vercel's build has the generated client before `next build` runs — **this step is required**;
+   without it the build fails with `Module not found: Can't resolve '@/generated/prisma/client'`,
+   because that directory is (correctly) gitignored as generated code and nothing else regenerates it
+   on a fresh checkout.
+
+### General
+
 - **Env vars**: `DATABASE_URL`, `AUTH_SECRET` (`npx auth secret`), `NEXTAUTH_URL` (the deployed origin).
   Never commit `.env`.
 - **Migrations**: run `npx prisma migrate deploy` against the production database before starting the
