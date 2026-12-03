@@ -71,6 +71,8 @@ export function SectionForm({
   const submitSection = useSubmitSection(evaluationId, section.sectionCode);
   const returnSection = useReturnSection(evaluationId, section.sectionCode);
   const [returnReason, setReturnReason] = useState("");
+  const [returnOpen, setReturnOpen] = useState(false);
+  const [submitOpen, setSubmitOpen] = useState(false);
 
   const editable =
     section.status === "NOT_STARTED" ||
@@ -110,13 +112,18 @@ export function SectionForm({
     }
   }
 
-  async function handleSubmit() {
+  async function handleSubmit(event: React.MouseEvent<HTMLButtonElement>) {
+    // AlertDialogAction is a Dialog.Close under the hood and would close the
+    // modal immediately on click, before this request resolves — prevent
+    // that so the user isn't left unsure whether it went through.
+    event.preventDefault();
     try {
       if (dirty) {
         await saveDraft.mutateAsync(buildPayload());
       }
       await submitSection.mutateAsync();
       toast.success(`${SECTION_TITLE[section.sectionCode]} submitted.`);
+      setSubmitOpen(false);
     } catch (error) {
       toast.error(
         error instanceof ApiRequestError
@@ -137,6 +144,7 @@ export function SectionForm({
         `${SECTION_TITLE[section.sectionCode]} returned for correction.`,
       );
       setReturnReason("");
+      setReturnOpen(false);
     } catch (error) {
       toast.error(
         error instanceof ApiRequestError
@@ -155,7 +163,7 @@ export function SectionForm({
         <div className="flex items-center gap-2">
           <SectionStatusBadge status={section.status} />
           {canReturn && section.status === "SUBMITTED" && (
-            <Dialog>
+            <Dialog open={returnOpen} onOpenChange={setReturnOpen}>
               <DialogTrigger asChild>
                 <Button variant="outline" size="sm">
                   <Undo2 /> Return for correction
@@ -186,7 +194,8 @@ export function SectionForm({
                     onClick={handleReturn}
                     disabled={returnSection.isPending}
                   >
-                    <Undo2 /> Return
+                    <Undo2 />{" "}
+                    {returnSection.isPending ? "Returning…" : "Return"}
                   </Button>
                 </DialogFooter>
               </DialogContent>
@@ -234,7 +243,7 @@ export function SectionForm({
           >
             <Save /> Save draft
           </Button>
-          <AlertDialog>
+          <AlertDialog open={submitOpen} onOpenChange={setSubmitOpen}>
             <AlertDialogTrigger asChild>
               <Button disabled={!allComplete || submitSection.isPending}>
                 <Send /> Submit section
@@ -250,8 +259,11 @@ export function SectionForm({
               </AlertDialogHeader>
               <AlertDialogFooter>
                 <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction onClick={handleSubmit}>
-                  <Send /> Submit
+                <AlertDialogAction
+                  onClick={handleSubmit}
+                  disabled={submitSection.isPending}
+                >
+                  <Send /> {submitSection.isPending ? "Submitting…" : "Submit"}
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>

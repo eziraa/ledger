@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { toast } from "sonner";
 import { BadgeCheck } from "lucide-react";
 
@@ -20,11 +21,17 @@ import { ApiRequestError } from "@/lib/api/client";
 
 export function AcknowledgeButton({ evaluationId }: { evaluationId: string }) {
   const acknowledge = useAcknowledgeEvaluation(evaluationId);
+  const [open, setOpen] = useState(false);
 
-  async function handleAcknowledge() {
+  async function handleAcknowledge(event: React.MouseEvent<HTMLButtonElement>) {
+    // AlertDialogAction is a Dialog.Close under the hood and would close the
+    // modal immediately on click, before this request resolves — prevent
+    // that so the user isn't left unsure whether it went through.
+    event.preventDefault();
     try {
       await acknowledge.mutateAsync();
       toast.success("Acknowledged.");
+      setOpen(false);
     } catch (error) {
       toast.error(
         error instanceof ApiRequestError
@@ -35,7 +42,7 @@ export function AcknowledgeButton({ evaluationId }: { evaluationId: string }) {
   }
 
   return (
-    <AlertDialog>
+    <AlertDialog open={open} onOpenChange={setOpen}>
       <AlertDialogTrigger asChild>
         <Button disabled={acknowledge.isPending}>
           <BadgeCheck /> Acknowledge receipt
@@ -51,8 +58,12 @@ export function AcknowledgeButton({ evaluationId }: { evaluationId: string }) {
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction onClick={handleAcknowledge}>
-            <BadgeCheck /> Acknowledge
+          <AlertDialogAction
+            onClick={handleAcknowledge}
+            disabled={acknowledge.isPending}
+          >
+            <BadgeCheck />{" "}
+            {acknowledge.isPending ? "Acknowledging…" : "Acknowledge"}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

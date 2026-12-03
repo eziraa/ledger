@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { toast } from "sonner";
 import { PlayCircle, Lock, Archive } from "lucide-react";
 
@@ -36,11 +37,24 @@ function ConfirmActionButton({
   icon: React.ReactNode;
   title: string;
   description: string;
-  onConfirm: () => Promise<unknown>;
+  /** Resolves to whether the action succeeded, so the dialog knows whether
+   * it's safe to close. */
+  onConfirm: () => Promise<boolean>;
   pending: boolean;
 }) {
+  const [open, setOpen] = useState(false);
+
+  async function handleConfirm(event: React.MouseEvent<HTMLButtonElement>) {
+    // AlertDialogAction is a Dialog.Close under the hood and would close
+    // the modal immediately on click, before this request resolves —
+    // prevent that so the user isn't left unsure whether it went through.
+    event.preventDefault();
+    const success = await onConfirm();
+    if (success) setOpen(false);
+  }
+
   return (
-    <AlertDialog>
+    <AlertDialog open={open} onOpenChange={setOpen}>
       <AlertDialogTrigger asChild>
         <Button variant="outline" size="sm">
           {icon}
@@ -54,9 +68,9 @@ function ConfirmActionButton({
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction onClick={() => onConfirm()} disabled={pending}>
+          <AlertDialogAction onClick={handleConfirm} disabled={pending}>
             {icon}
-            Confirm
+            {pending ? "Working…" : "Confirm"}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
@@ -72,16 +86,18 @@ export function CycleRowActions({ cycle }: { cycle: ReviewCycle }) {
   async function withToast(
     action: () => Promise<unknown>,
     successMessage: string,
-  ) {
+  ): Promise<boolean> {
     try {
       await action();
       toast.success(successMessage);
+      return true;
     } catch (error) {
       toast.error(
         error instanceof ApiRequestError
           ? error.message
           : "Something went wrong.",
       );
+      return false;
     }
   }
 

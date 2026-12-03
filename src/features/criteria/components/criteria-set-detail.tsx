@@ -114,6 +114,7 @@ export function CriteriaSetDetail({ id }: { id: string }) {
   const setQuery = useCriteriaSet(id);
   const publishSet = usePublishCriteriaSet(id);
   const [publishing, setPublishing] = useState(false);
+  const [publishOpen, setPublishOpen] = useState(false);
 
   if (setQuery.isPending) return <LoadingState />;
   if (setQuery.isError) {
@@ -130,11 +131,16 @@ export function CriteriaSetDetail({ id }: { id: string }) {
   const editable = set.status === "DRAFT";
   const totalPoints = criteria.reduce((sum, c) => sum + Number(c.maxPoints), 0);
 
-  async function handlePublish() {
+  async function handlePublish(event: React.MouseEvent<HTMLButtonElement>) {
+    // AlertDialogAction is a Dialog.Close under the hood and would close
+    // the modal immediately on click, before this request resolves —
+    // prevent that so the user isn't left unsure whether it went through.
+    event.preventDefault();
     setPublishing(true);
     try {
       await publishSet.mutateAsync();
       toast.success(`${set.name} is now published and immutable.`);
+      setPublishOpen(false);
     } catch (error) {
       toast.error(
         error instanceof ApiRequestError
@@ -169,7 +175,7 @@ export function CriteriaSetDetail({ id }: { id: string }) {
             {set.status}
           </Badge>
           {editable && (
-            <AlertDialog>
+            <AlertDialog open={publishOpen} onOpenChange={setPublishOpen}>
               <AlertDialogTrigger asChild>
                 <Button disabled={criteria.length === 0}>
                   <Send /> Publish
@@ -193,7 +199,7 @@ export function CriteriaSetDetail({ id }: { id: string }) {
                     onClick={handlePublish}
                     disabled={publishing}
                   >
-                    <Send /> Publish
+                    <Send /> {publishing ? "Publishing…" : "Publish"}
                   </AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>

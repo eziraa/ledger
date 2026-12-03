@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { toast } from "sonner";
 import { CheckCircle2, Circle, Send } from "lucide-react";
 
@@ -36,6 +37,8 @@ export function HrReviewSummary({
 }) {
   const approve = useApproveEvaluation(evaluation.id);
   const publish = usePublishEvaluation(evaluation.id);
+  const [approveOpen, setApproveOpen] = useState(false);
+  const [publishOpen, setPublishOpen] = useState(false);
 
   const allSubmitted = evaluation.sections.every(
     (s) => s.status === "SUBMITTED" || s.status === "APPROVED",
@@ -46,10 +49,15 @@ export function HrReviewSummary({
       evaluation.status === "RETURNED");
   const canPublish = evaluation.status === "HR_APPROVED";
 
-  async function handleApprove() {
+  async function handleApprove(event: React.MouseEvent<HTMLButtonElement>) {
+    // AlertDialogAction is a Dialog.Close under the hood and would close the
+    // modal immediately on click, before this request resolves — prevent
+    // that so the user isn't left unsure whether it went through.
+    event.preventDefault();
     try {
       await approve.mutateAsync();
       toast.success("Review approved.");
+      setApproveOpen(false);
     } catch (error) {
       toast.error(
         error instanceof ApiRequestError
@@ -59,10 +67,12 @@ export function HrReviewSummary({
     }
   }
 
-  async function handlePublish() {
+  async function handlePublish(event: React.MouseEvent<HTMLButtonElement>) {
+    event.preventDefault();
     try {
       await publish.mutateAsync();
       toast.success("Review published.");
+      setPublishOpen(false);
     } catch (error) {
       toast.error(
         error instanceof ApiRequestError
@@ -108,7 +118,7 @@ export function HrReviewSummary({
         )}
 
         <div className="flex gap-2">
-          <AlertDialog>
+          <AlertDialog open={approveOpen} onOpenChange={setApproveOpen}>
             <AlertDialogTrigger asChild>
               <Button disabled={!canApprove || approve.isPending}>
                 <CheckCircle2 /> Validate & approve
@@ -124,14 +134,18 @@ export function HrReviewSummary({
               </AlertDialogHeader>
               <AlertDialogFooter>
                 <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction onClick={handleApprove}>
-                  <CheckCircle2 /> Approve
+                <AlertDialogAction
+                  onClick={handleApprove}
+                  disabled={approve.isPending}
+                >
+                  <CheckCircle2 />{" "}
+                  {approve.isPending ? "Approving…" : "Approve"}
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
 
-          <AlertDialog>
+          <AlertDialog open={publishOpen} onOpenChange={setPublishOpen}>
             <AlertDialogTrigger asChild>
               <Button
                 variant="outline"
@@ -151,8 +165,11 @@ export function HrReviewSummary({
               </AlertDialogHeader>
               <AlertDialogFooter>
                 <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction onClick={handlePublish}>
-                  <Send /> Publish
+                <AlertDialogAction
+                  onClick={handlePublish}
+                  disabled={publish.isPending}
+                >
+                  <Send /> {publish.isPending ? "Publishing…" : "Publish"}
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
