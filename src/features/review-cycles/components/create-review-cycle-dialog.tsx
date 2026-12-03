@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
-import { Plus } from "lucide-react";
+import { Plus, Check } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -34,6 +34,7 @@ import { useCreateReviewCycle } from "@/features/review-cycles/hooks";
 import { ApiRequestError } from "@/lib/api/client";
 
 type FormValues = {
+  month: string;
   name: string;
   periodStart: string;
   periodEnd: string;
@@ -44,6 +45,24 @@ type FormValues = {
   scoringConfigId: string;
 };
 
+const MONTH_NAME_FORMATTER = new Intl.DateTimeFormat("en-US", {
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+function monthBounds(monthValue: string) {
+  const [year, month] = monthValue.split("-").map(Number);
+  const start = new Date(Date.UTC(year, month - 1, 1));
+  const end = new Date(Date.UTC(year, month, 0));
+  const toISODate = (d: Date) => d.toISOString().slice(0, 10);
+  return {
+    name: MONTH_NAME_FORMATTER.format(start),
+    periodStart: toISODate(start),
+    periodEnd: toISODate(end),
+  };
+}
+
 export function CreateReviewCycleDialog() {
   const [open, setOpen] = useState(false);
   const criteriaSetsQuery = useCriteriaSets();
@@ -51,6 +70,7 @@ export function CreateReviewCycleDialog() {
   const createCycle = useCreateReviewCycle();
   const form = useForm<FormValues>({
     defaultValues: {
+      month: "",
       name: "",
       periodStart: "",
       periodEnd: "",
@@ -104,13 +124,24 @@ export function CreateReviewCycleDialog() {
         <form onSubmit={form.handleSubmit(onSubmit)}>
           <FieldGroup>
             <Field>
-              <FieldLabel htmlFor="cycle-name">Name</FieldLabel>
+              <FieldLabel htmlFor="cycle-month">Review month</FieldLabel>
               <Input
-                id="cycle-name"
-                placeholder="e.g. December 2026"
-                {...form.register("name", { required: "Required" })}
+                id="cycle-month"
+                type="month"
+                {...form.register("month", {
+                  required: "Required",
+                  onChange: (e) => {
+                    const value = e.target.value;
+                    if (!value) return;
+                    const bounds = monthBounds(value);
+                    form.setValue("name", bounds.name);
+                    form.setValue("periodStart", bounds.periodStart);
+                    form.setValue("periodEnd", bounds.periodEnd);
+                    form.clearErrors(["name", "periodStart", "periodEnd"]);
+                  },
+                })}
               />
-              <FieldError errors={[form.formState.errors.name]} />
+              <FieldError errors={[form.formState.errors.month]} />
             </Field>
             <div className="grid grid-cols-2 gap-3">
               <Field>
@@ -118,6 +149,7 @@ export function CreateReviewCycleDialog() {
                 <Input
                   id="periodStart"
                   type="date"
+                  readOnly
                   {...form.register("periodStart", { required: true })}
                 />
               </Field>
@@ -126,6 +158,7 @@ export function CreateReviewCycleDialog() {
                 <Input
                   id="periodEnd"
                   type="date"
+                  readOnly
                   {...form.register("periodEnd", { required: true })}
                 />
               </Field>
@@ -197,7 +230,7 @@ export function CreateReviewCycleDialog() {
           </FieldGroup>
           <DialogFooter className="mt-4">
             <Button type="submit" disabled={form.formState.isSubmitting}>
-              Create draft
+              <Check /> Create draft
             </Button>
           </DialogFooter>
         </form>
