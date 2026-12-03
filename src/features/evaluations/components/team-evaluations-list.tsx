@@ -1,7 +1,15 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -19,40 +27,58 @@ import {
   ErrorState,
   LoadingState,
 } from "@/components/shared/data-states";
-import {
-  useActiveCycle,
-  useEvaluationsForCycle,
-} from "@/features/evaluations/hooks";
+import { PageHeading } from "@/components/shared/page-heading";
+import { useEvaluationsForCycle } from "@/features/evaluations/hooks";
+import { useReviewCycles } from "@/features/review-cycles/hooks";
 
-export function TeamEvaluationsList({ title }: { title: string }) {
-  const activeCycleQuery = useActiveCycle();
-  const evaluationsQuery = useEvaluationsForCycle(
-    activeCycleQuery.data?.cycle?.id,
+export function TeamEvaluationsList({
+  title,
+  icon,
+}: {
+  title: string;
+  icon: React.ReactNode;
+}) {
+  const cyclesQuery = useReviewCycles();
+  const [selectedCycleId, setSelectedCycleId] = useState<string | undefined>(
+    undefined,
   );
+  // Default to the most recent cycle until the user explicitly picks one —
+  // computed at render time instead of synced via an effect.
+  const cycleId = selectedCycleId ?? cyclesQuery.data?.items[0]?.id;
+  const evaluationsQuery = useEvaluationsForCycle(cycleId);
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+      <PageHeading icon={icon}>{title}</PageHeading>
 
-      {activeCycleQuery.isPending && <LoadingState rows={3} />}
-      {activeCycleQuery.isError && (
+      {cyclesQuery.isPending && <LoadingState rows={3} />}
+      {cyclesQuery.isError && (
         <ErrorState
-          description={activeCycleQuery.error.message}
-          onRetry={() => activeCycleQuery.refetch()}
+          description={cyclesQuery.error.message}
+          onRetry={() => cyclesQuery.refetch()}
         />
       )}
-      {activeCycleQuery.data && !activeCycleQuery.data.cycle && (
+      {cyclesQuery.data && cyclesQuery.data.items.length === 0 && (
         <EmptyState
-          title="No active review cycle"
-          description="There is no open review cycle right now. Check back once HR opens one."
+          title="No review cycles yet"
+          description="Check back once HR opens a review cycle."
         />
       )}
 
-      {activeCycleQuery.data?.cycle && (
+      {cyclesQuery.data && cyclesQuery.data.items.length > 0 && (
         <>
-          <p className="text-muted-foreground text-sm">
-            Current cycle: {activeCycleQuery.data.cycle.name}
-          </p>
+          <Select value={cycleId} onValueChange={setSelectedCycleId}>
+            <SelectTrigger className="w-64">
+              <SelectValue placeholder="Select a cycle…" />
+            </SelectTrigger>
+            <SelectContent>
+              {cyclesQuery.data.items.map((c) => (
+                <SelectItem key={c.id} value={c.id}>
+                  {c.name} ({c.status})
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
 
           {evaluationsQuery.isPending && <LoadingState rows={3} />}
           {evaluationsQuery.isError && (

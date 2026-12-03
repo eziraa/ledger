@@ -3,6 +3,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAuthContext } from "@/lib/auth/context";
 import { apiErrors } from "@/lib/api/errors";
 import { prisma } from "@/lib/db";
+import { resolveTeamLeadScopeEmployeeIds } from "@/features/organization/scope";
+import { ensureEvaluationForEmployee } from "@/features/review-cycles/generate-evaluations";
 
 export async function GET(request: NextRequest) {
   const ctx = await getAuthContext();
@@ -22,6 +24,34 @@ export async function GET(request: NextRequest) {
   const teamLeadEmployeeId = ctx.employeeId;
   if (!canReadAll && !teamLeadEmployeeId) {
     return NextResponse.json({ items: [] });
+  }
+
+  // Self-heal: a Team Lead's roster can change after a cycle is opened
+  // (new hire, reassignment) and evaluations are only batch-generated once,
+  // at cycle-open time. Rather than let a currently-assigned team member
+  // silently never show up, make sure every employee this Team Lead
+  // currently leads has an Evaluation row for an in-flight cycle before
+  // listing it. No-op for anyone who already has one.
+  if (!canReadAll && teamLeadEmployeeId) {
+    const cycle = await prisma.reviewCycle.findUnique({
+      where: { id: reviewCycleId },
+      include: {
+        criteriaSet: { include: { criteria: { where: { active: true } } } },
+      },
+    });
+    if (cycle && (cycle.status === "OPEN" || cycle.status === "IN_PROGRESS")) {
+      const scopeEmployeeIds =
+        await resolveTeamLeadScopeEmployeeIds(teamLeadEmployeeId);
+      if (scopeEmployeeIds.length > 0) {
+        const employees = await prisma.employee.findMany({
+          where: { id: { in: scopeEmployeeIds }, employmentStatus: "ACTIVE" },
+          select: { id: true, jobTitle: true, seniorityLevel: true },
+        });
+        for (const employee of employees) {
+          await ensureEvaluationForEmployee(employee, cycle);
+        }
+      }
+    }
   }
 
   const status = request.nextUrl.searchParams.get("status");
