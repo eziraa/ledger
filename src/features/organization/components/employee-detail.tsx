@@ -26,6 +26,7 @@ import {
 import { AssignTeamDialog } from "@/features/organization/components/assign-team-dialog";
 import { AccountPanel } from "@/features/organization/components/account-panel";
 import { EditEmployeeDialog } from "@/features/organization/components/edit-employee-dialog";
+import { DeleteEmployeeDialog } from "@/features/organization/components/delete-employee-dialog";
 
 function formatDate(value: string | null) {
   if (!value) return "—";
@@ -82,6 +83,7 @@ export function EmployeeDetail({
             {employee.employmentStatus.replace("_", " ")}
           </Badge>
           {canManage && <EditEmployeeDialog employee={employee} />}
+          {canManage && <DeleteEmployeeDialog employee={employee} />}
         </div>
       </div>
 

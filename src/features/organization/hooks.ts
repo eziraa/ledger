@@ -140,6 +140,21 @@ export function useUpdateEmployee(id: string) {
   });
 }
 
+export function useDeleteEmployee() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) =>
+      apiFetch<{ success: true }>(`/api/employees/${id}`, {
+        method: "DELETE",
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: organizationKeys.employees.all(),
+      });
+    },
+  });
+}
+
 export function useCreateAssignment(employeeId: string) {
   const queryClient = useQueryClient();
   return useMutation({

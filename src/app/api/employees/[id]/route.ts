@@ -76,3 +76,59 @@ export async function PATCH(
 
   return NextResponse.json(employee);
 }
+
+export async function DELETE(
+  _request: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const ctx = await getAuthContext();
+  if (!ctx) return apiErrors.unauthorized();
+  if (!ctx.permissions.has("employee.manage")) return apiErrors.forbidden();
+
+  const { id } = await params;
+  const employee = await prisma.employee.findUnique({ where: { id } });
+  if (!employee) return apiErrors.notFound();
+
+  // Deleting is only safe when nothing in the system historically depends
+  // on this employee record — any of the below would either be blocked by a
+  // foreign key constraint anyway, or (for the team-lead-of case) silently
+  // null out another employee's assignment history. Anyone with real
+  // history should be deactivated via employmentStatus: TERMINATED instead,
+  // which preserves their evaluation/assignment/audit trail.
+  const [
+    ownAssignmentCount,
+    leadOfAssignmentCount,
+    evaluationCount,
+    acknowledgementCount,
+    linkedUser,
+  ] = await Promise.all([
+    prisma.employeeAssignment.count({ where: { employeeId: id } }),
+    prisma.employeeAssignment.count({ where: { teamLeadEmployeeId: id } }),
+    prisma.evaluation.count({ where: { employeeId: id } }),
+    prisma.acknowledgement.count({ where: { employeeId: id } }),
+    prisma.user.findUnique({ where: { employeeId: id } }),
+  ]);
+
+  if (
+    ownAssignmentCount > 0 ||
+    leadOfAssignmentCount > 0 ||
+    evaluationCount > 0 ||
+    acknowledgementCount > 0 ||
+    linkedUser
+  ) {
+    return apiErrors.conflict(
+      "This employee has existing team assignments, evaluations, or a login account, so deleting them would destroy historical records. Set their employment status to Terminated instead.",
+    );
+  }
+
+  await prisma.employee.delete({ where: { id } });
+  await recordAuditEvent({
+    actorId: ctx.userId,
+    action: "employee.delete",
+    entityType: "Employee",
+    entityId: id,
+    before: employee,
+  });
+
+  return NextResponse.json({ success: true });
+}
