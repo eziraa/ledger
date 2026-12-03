@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { format } from "date-fns";
+import { CalendarClock } from "lucide-react";
 
+import { PageHeading } from "@/components/shared/page-heading";
 import {
   Table,
   TableBody,
@@ -27,7 +29,16 @@ export function ReviewCyclesList() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold tracking-tight">Review Cycles</h1>
+        <PageHeading
+          icon={
+            <CalendarClock
+              className="text-muted-foreground size-6 shrink-0"
+              aria-hidden
+            />
+          }
+        >
+          Review Cycles
+        </PageHeading>
         <CreateReviewCycleDialog />
       </div>
 

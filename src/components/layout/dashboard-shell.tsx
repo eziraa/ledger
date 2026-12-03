@@ -4,7 +4,28 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
-import { Menu, LogOut } from "lucide-react";
+import {
+  Menu,
+  LogOut,
+  BookOpenCheck,
+  LayoutDashboard,
+  Users,
+  Building2,
+  CalendarClock,
+  ClipboardList,
+  Target,
+  FileBarChart2,
+  ScrollText,
+  Settings,
+  UsersRound,
+  ClipboardCheck,
+  TrendingUp,
+  UserRound,
+  Gauge,
+  History,
+  BadgeCheck,
+  type LucideIcon,
+} from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -24,6 +45,30 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { NotificationBell } from "@/components/layout/notification-bell";
 
 type NavSection = { heading: string; items: { href: string; label: string }[] };
+
+// Keyed by href rather than threaded through `nav.ts` so lucide icon
+// components never have to cross the Server -> Client prop boundary — this
+// map lives entirely inside the client module that renders the sidebar.
+const NAV_ICONS: Record<string, LucideIcon> = {
+  "/hr": LayoutDashboard,
+  "/employees": Users,
+  "/organization": Building2,
+  "/review-cycles": CalendarClock,
+  "/evaluations": ClipboardList,
+  "/criteria": Target,
+  "/reports": FileBarChart2,
+  "/audit": ScrollText,
+  "/settings": Settings,
+  "/team-lead": LayoutDashboard,
+  "/team-lead/my-team": UsersRound,
+  "/team-lead/evaluations": ClipboardCheck,
+  "/team-lead/kpi-overview": TrendingUp,
+  "/team-lead/reports": FileBarChart2,
+  "/me": UserRound,
+  "/me/performance": Gauge,
+  "/me/history": History,
+  "/me/acknowledgements": BadgeCheck,
+};
 
 function initials(name: string) {
   return name
@@ -53,6 +98,7 @@ function NavLinks({
           {section.items.map((item) => {
             const active =
               pathname === item.href || pathname.startsWith(`${item.href}/`);
+            const Icon = NAV_ICONS[item.href];
             return (
               <Link
                 key={item.href}
@@ -60,12 +106,13 @@ function NavLinks({
                 onClick={onNavigate}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "rounded-md px-2 py-1.5 text-sm font-medium transition-colors",
+                  "flex items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium transition-colors",
                   active
                     ? "bg-primary/10 text-primary"
                     : "text-muted-foreground hover:bg-muted hover:text-foreground",
                 )}
               >
+                {Icon && <Icon className="size-4 shrink-0" aria-hidden />}
                 {item.label}
               </Link>
             );
@@ -92,7 +139,11 @@ export function DashboardShell({
   return (
     <div className="flex min-h-screen w-full">
       <aside className="bg-background hidden w-64 shrink-0 border-r p-4 md:flex md:flex-col">
-        <Link href="/" className="mb-6 px-2 text-lg font-semibold">
+        <Link
+          href="/"
+          className="mb-6 flex items-center gap-2 px-2 text-lg font-semibold"
+        >
+          <BookOpenCheck className="size-5 shrink-0" aria-hidden />
           Employee Ledger
         </Link>
         <div className="flex-1 overflow-y-auto">
@@ -114,7 +165,10 @@ export function DashboardShell({
                 </Button>
               </SheetTrigger>
               <SheetContent side="left" className="w-64 p-4">
-                <SheetTitle>Employee Ledger</SheetTitle>
+                <SheetTitle className="flex items-center gap-2">
+                  <BookOpenCheck className="size-5 shrink-0" aria-hidden />
+                  Employee Ledger
+                </SheetTitle>
                 <div className="mt-4">
                   <NavLinks
                     sections={sections}
@@ -123,7 +177,10 @@ export function DashboardShell({
                 </div>
               </SheetContent>
             </Sheet>
-            <span className="font-semibold">Employee Ledger</span>
+            <span className="flex items-center gap-1.5 font-semibold">
+              <BookOpenCheck className="size-4 shrink-0" aria-hidden />
+              Employee Ledger
+            </span>
           </div>
           <div className="ml-auto flex items-center gap-1">
             <NotificationBell />

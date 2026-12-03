@@ -1,6 +1,7 @@
 "use client";
 
 import { format } from "date-fns";
+import { UserRound } from "lucide-react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -8,6 +9,7 @@ import {
   ErrorState,
   LoadingState,
 } from "@/components/shared/data-states";
+import { PageHeading } from "@/components/shared/page-heading";
 import { useMe } from "@/features/me/hooks";
 
 export function MyProfile() {
@@ -36,7 +38,16 @@ export function MyProfile() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">My Profile</h1>
+      <PageHeading
+        icon={
+          <UserRound
+            className="text-muted-foreground size-6 shrink-0"
+            aria-hidden
+          />
+        }
+      >
+        My Profile
+      </PageHeading>
       <Card>
         <CardHeader>
           <CardTitle className="text-base">

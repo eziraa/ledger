@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
-import { Plus } from "lucide-react";
+import { Plus, Check } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -170,6 +170,7 @@ export function CreateEmployeeDialog() {
           </FieldGroup>
           <DialogFooter className="mt-4">
             <Button type="submit" disabled={form.formState.isSubmitting}>
+              <Check />{" "}
               {form.formState.isSubmitting ? "Adding…" : "Add employee"}
             </Button>
           </DialogFooter>

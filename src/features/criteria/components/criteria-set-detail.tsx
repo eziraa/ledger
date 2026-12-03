@@ -2,9 +2,11 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
+import { Send, Target } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { PageHeading } from "@/components/shared/page-heading";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -148,7 +150,16 @@ export function CriteriaSetDetail({ id }: { id: string }) {
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{set.name}</h1>
+          <PageHeading
+            icon={
+              <Target
+                className="text-muted-foreground size-6 shrink-0"
+                aria-hidden
+              />
+            }
+          >
+            {set.name}
+          </PageHeading>
           <p className="text-muted-foreground text-sm">
             {criteria.length} criteria · {totalPoints} total points
           </p>
@@ -160,7 +171,9 @@ export function CriteriaSetDetail({ id }: { id: string }) {
           {editable && (
             <AlertDialog>
               <AlertDialogTrigger asChild>
-                <Button disabled={criteria.length === 0}>Publish</Button>
+                <Button disabled={criteria.length === 0}>
+                  <Send /> Publish
+                </Button>
               </AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader>
@@ -180,7 +193,7 @@ export function CriteriaSetDetail({ id }: { id: string }) {
                     onClick={handlePublish}
                     disabled={publishing}
                   >
-                    Publish
+                    <Send /> Publish
                   </AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>

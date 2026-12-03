@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { Users } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
 import {
@@ -26,6 +27,7 @@ import {
   ErrorState,
   LoadingState,
 } from "@/components/shared/data-states";
+import { PageHeading } from "@/components/shared/page-heading";
 import { useDepartments, useEmployees } from "@/features/organization/hooks";
 import { CreateEmployeeDialog } from "@/features/organization/components/create-employee-dialog";
 import type { EmploymentStatus } from "@/generated/prisma/client";
@@ -40,9 +42,13 @@ const EMPLOYMENT_STATUS_LABEL: Record<EmploymentStatus, string> = {
 export function EmployeeDirectory({
   canManage,
   title = "Employees",
+  icon = (
+    <Users className="text-muted-foreground size-6 shrink-0" aria-hidden />
+  ),
 }: {
   canManage: boolean;
   title?: string;
+  icon?: React.ReactNode;
 }) {
   const [q, setQ] = useState("");
   const [departmentId, setDepartmentId] = useState<string | undefined>(
@@ -74,7 +80,7 @@ export function EmployeeDirectory({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+        <PageHeading icon={icon}>{title}</PageHeading>
         {canManage && <CreateEmployeeDialog />}
       </div>
 

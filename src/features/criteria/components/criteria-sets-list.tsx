@@ -4,11 +4,12 @@ import { useState } from "react";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
-import { Plus } from "lucide-react";
+import { Plus, Target, Check } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PageHeading } from "@/components/shared/page-heading";
 import {
   Dialog,
   DialogContent,
@@ -121,7 +122,7 @@ function CreateCriteriaSetDialog() {
           </FieldGroup>
           <DialogFooter className="mt-4">
             <Button type="submit" disabled={form.formState.isSubmitting}>
-              Create draft
+              <Check /> Create draft
             </Button>
           </DialogFooter>
         </form>
@@ -136,7 +137,16 @@ export function CriteriaSetsList() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold tracking-tight">KPI Criteria</h1>
+        <PageHeading
+          icon={
+            <Target
+              className="text-muted-foreground size-6 shrink-0"
+              aria-hidden
+            />
+          }
+        >
+          KPI Criteria
+        </PageHeading>
         <CreateCriteriaSetDialog />
       </div>
 

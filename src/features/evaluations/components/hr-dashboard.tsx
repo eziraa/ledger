@@ -1,11 +1,14 @@
 "use client";
 
+import { LayoutDashboard } from "lucide-react";
+
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   EmptyState,
   ErrorState,
   LoadingState,
 } from "@/components/shared/data-states";
+import { PageHeading } from "@/components/shared/page-heading";
 import {
   useActiveCycle,
   useEvaluationsForCycle,
@@ -39,7 +42,16 @@ export function HrDashboard() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">HR Overview</h1>
+      <PageHeading
+        icon={
+          <LayoutDashboard
+            className="text-muted-foreground size-6 shrink-0"
+            aria-hidden
+          />
+        }
+      >
+        HR Overview
+      </PageHeading>
 
       {!activeCycleQuery.data.cycle && (
         <EmptyState

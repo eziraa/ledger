@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { ClipboardList } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
+import { PageHeading } from "@/components/shared/page-heading";
 import {
   Select,
   SelectContent,
@@ -64,7 +66,16 @@ export function HrEvaluationsList() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-semibold tracking-tight">Evaluations</h1>
+      <PageHeading
+        icon={
+          <ClipboardList
+            className="text-muted-foreground size-6 shrink-0"
+            aria-hidden
+          />
+        }
+      >
+        Evaluations
+      </PageHeading>
 
       {activeCycleQuery.isPending && <LoadingState rows={3} />}
       {activeCycleQuery.data && !activeCycleQuery.data.cycle && (

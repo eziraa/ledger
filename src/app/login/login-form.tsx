@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
+import { LogIn } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -74,7 +75,7 @@ export function LoginForm() {
             </Field>
             {error && <FieldError>{error}</FieldError>}
             <Button type="submit" disabled={submitting} className="w-full">
-              {submitting ? "Signing in…" : "Sign in"}
+              <LogIn /> {submitting ? "Signing in…" : "Sign in"}
             </Button>
           </FieldGroup>
         </form>

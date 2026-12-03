@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
-import { Pencil } from "lucide-react";
+import { Pencil, Save } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -136,7 +136,7 @@ export function EditCriterionDialog({
           </FieldGroup>
           <DialogFooter className="mt-4">
             <Button type="submit" disabled={form.formState.isSubmitting}>
-              Save
+              <Save /> Save
             </Button>
           </DialogFooter>
         </form>

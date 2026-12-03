@@ -2,10 +2,11 @@
 
 import { Fragment, useState } from "react";
 import { format } from "date-fns";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronRight, ScrollText } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { PageHeading } from "@/components/shared/page-heading";
 import {
   Table,
   TableBody,
@@ -88,7 +89,16 @@ export function AuditLog() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-semibold tracking-tight">Audit Log</h1>
+      <PageHeading
+        icon={
+          <ScrollText
+            className="text-muted-foreground size-6 shrink-0"
+            aria-hidden
+          />
+        }
+      >
+        Audit Log
+      </PageHeading>
 
       <div className="flex flex-wrap gap-2">
         <Input

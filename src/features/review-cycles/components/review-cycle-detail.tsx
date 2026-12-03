@@ -1,10 +1,12 @@
 "use client";
 
 import { format } from "date-fns";
+import { CalendarClock } from "lucide-react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CycleStatusBadge } from "@/components/shared/review-status-badge";
 import { ErrorState, LoadingState } from "@/components/shared/data-states";
+import { PageHeading } from "@/components/shared/page-heading";
 import { useReviewCycle } from "@/features/review-cycles/hooks";
 import { CycleRowActions } from "@/features/review-cycles/components/cycle-row-actions";
 import type { EvaluationStatus } from "@/generated/prisma/client";
@@ -43,9 +45,16 @@ export function ReviewCycleDetail({ id }: { id: string }) {
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
+          <PageHeading
+            icon={
+              <CalendarClock
+                className="text-muted-foreground size-6 shrink-0"
+                aria-hidden
+              />
+            }
+          >
             {cycle.name}
-          </h1>
+          </PageHeading>
           <p className="text-muted-foreground text-sm">
             {format(new Date(cycle.periodStart), "d MMM yyyy")} –{" "}
             {format(new Date(cycle.periodEnd), "d MMM yyyy")} · Due{" "}

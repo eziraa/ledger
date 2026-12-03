@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { History } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -47,7 +48,7 @@ export function RevisionControl({ evaluationId }: { evaluationId: string }) {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button variant="outline" size="sm">
-          Create correction revision
+          <History /> Create correction revision
         </Button>
       </DialogTrigger>
       <DialogContent>
@@ -70,7 +71,7 @@ export function RevisionControl({ evaluationId }: { evaluationId: string }) {
         </Field>
         <DialogFooter className="mt-4">
           <Button onClick={handleCreate} disabled={createRevision.isPending}>
-            Create revision
+            <History /> Create revision
           </Button>
         </DialogFooter>
       </DialogContent>

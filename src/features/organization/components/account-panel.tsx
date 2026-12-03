@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { Copy, Check } from "lucide-react";
+import { Copy, Check, KeyRound, Link2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -158,6 +158,7 @@ export function AccountPanel({ employeeId }: { employeeId: string }) {
         >
           <DialogTrigger asChild>
             <Button variant="outline" size="sm">
+              <KeyRound />
               {account ? "Reset password / roles" : "Create login account"}
             </Button>
           </DialogTrigger>
@@ -202,6 +203,7 @@ export function AccountPanel({ employeeId }: { employeeId: string }) {
                       disabled={provision.isPending || roles.length === 0}
                       className="w-full"
                     >
+                      <Link2 />
                       {provision.isPending ? "Generating…" : "Generate link"}
                     </Button>
                   </TabsContent>
@@ -228,6 +230,7 @@ export function AccountPanel({ employeeId }: { employeeId: string }) {
                       disabled={provision.isPending || roles.length === 0}
                       className="w-full"
                     >
+                      <KeyRound />
                       {provision.isPending ? "Saving…" : "Set password"}
                     </Button>
                   </TabsContent>
@@ -244,7 +247,7 @@ export function AccountPanel({ employeeId }: { employeeId: string }) {
                     resetDialogState();
                   }}
                 >
-                  Done
+                  <Check /> Done
                 </Button>
               </DialogFooter>
             )}

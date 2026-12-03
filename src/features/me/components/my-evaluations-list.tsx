@@ -12,6 +12,7 @@ import {
   ErrorState,
   LoadingState,
 } from "@/components/shared/data-states";
+import { PageHeading } from "@/components/shared/page-heading";
 import { useMyEvaluations } from "@/features/evaluations/hooks";
 import { AcknowledgeButton } from "@/features/evaluations/components/acknowledge-button";
 import type { MyEvaluation } from "@/features/evaluations/types";
@@ -19,9 +20,11 @@ import type { MyEvaluation } from "@/features/evaluations/types";
 export function MyEvaluationsList({
   title,
   mode,
+  icon,
 }: {
   title: string;
   mode: "latest" | "history" | "acknowledgements";
+  icon: React.ReactNode;
 }) {
   const myEvaluationsQuery = useMyEvaluations();
 
@@ -40,7 +43,7 @@ export function MyEvaluationsList({
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+      <PageHeading icon={icon}>{title}</PageHeading>
 
       {evaluations.length === 0 && (
         <EmptyState

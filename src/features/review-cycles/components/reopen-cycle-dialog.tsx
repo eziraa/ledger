@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
+import { RotateCcw } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -45,7 +46,7 @@ export function ReopenCycleDialog({ cycleId }: { cycleId: string }) {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button variant="outline" size="sm">
-          Reopen
+          <RotateCcw /> Reopen
         </Button>
       </DialogTrigger>
       <DialogContent>
@@ -66,7 +67,7 @@ export function ReopenCycleDialog({ cycleId }: { cycleId: string }) {
         </Field>
         <DialogFooter className="mt-4">
           <Button onClick={handleReopen} disabled={reopenCycle.isPending}>
-            Reopen
+            <RotateCcw /> Reopen
           </Button>
         </DialogFooter>
       </DialogContent>

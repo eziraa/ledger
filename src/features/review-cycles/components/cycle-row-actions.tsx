@@ -1,6 +1,7 @@
 "use client";
 
 import { toast } from "sonner";
+import { PlayCircle, Lock, Archive } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -25,12 +26,14 @@ import type { ReviewCycle } from "@/features/review-cycles/types";
 
 function ConfirmActionButton({
   label,
+  icon,
   title,
   description,
   onConfirm,
   pending,
 }: {
   label: string;
+  icon: React.ReactNode;
   title: string;
   description: string;
   onConfirm: () => Promise<unknown>;
@@ -40,6 +43,7 @@ function ConfirmActionButton({
     <AlertDialog>
       <AlertDialogTrigger asChild>
         <Button variant="outline" size="sm">
+          {icon}
           {label}
         </Button>
       </AlertDialogTrigger>
@@ -51,6 +55,7 @@ function ConfirmActionButton({
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
           <AlertDialogAction onClick={() => onConfirm()} disabled={pending}>
+            {icon}
             Confirm
           </AlertDialogAction>
         </AlertDialogFooter>
@@ -85,6 +90,7 @@ export function CycleRowActions({ cycle }: { cycle: ReviewCycle }) {
       {cycle.status === "DRAFT" && (
         <ConfirmActionButton
           label="Open"
+          icon={<PlayCircle />}
           title="Open this review cycle?"
           description="This generates an evaluation for every eligible active employee using this cycle's criteria and scoring snapshot. Team Leads and HR will be able to start entering ratings."
           onConfirm={() =>
@@ -98,6 +104,7 @@ export function CycleRowActions({ cycle }: { cycle: ReviewCycle }) {
         cycle.status === "CLOSING") && (
         <ConfirmActionButton
           label="Close"
+          icon={<Lock />}
           title="Close this review cycle?"
           description="Ordinary submissions will be locked. This can be undone with Reopen if needed."
           onConfirm={() =>
@@ -111,6 +118,7 @@ export function CycleRowActions({ cycle }: { cycle: ReviewCycle }) {
           <ReopenCycleDialog cycleId={cycle.id} />
           <ConfirmActionButton
             label="Archive"
+            icon={<Archive />}
             title="Archive this review cycle?"
             description="The cycle becomes a read-only historical record."
             onConfirm={() =>

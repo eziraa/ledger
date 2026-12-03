@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { KeyRound } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { PasswordInput } from "@/components/ui/password-input";
@@ -137,7 +138,7 @@ export function SetPasswordForm() {
             </Field>
             {error && <FieldError>{error}</FieldError>}
             <Button type="submit" disabled={submitting} className="w-full">
-              {submitting ? "Saving…" : "Set password"}
+              <KeyRound /> {submitting ? "Saving…" : "Set password"}
             </Button>
           </FieldGroup>
         </form>

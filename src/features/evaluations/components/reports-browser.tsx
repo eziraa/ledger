@@ -26,10 +26,17 @@ import {
   ErrorState,
   LoadingState,
 } from "@/components/shared/data-states";
+import { PageHeading } from "@/components/shared/page-heading";
 import { useReviewCycles } from "@/features/review-cycles/hooks";
 import { useEvaluationsForCycle } from "@/features/evaluations/hooks";
 
-export function ReportsBrowser({ title }: { title: string }) {
+export function ReportsBrowser({
+  title,
+  icon,
+}: {
+  title: string;
+  icon: React.ReactNode;
+}) {
   const cyclesQuery = useReviewCycles();
   const [selectedCycleId, setCycleId] = useState<string | undefined>(undefined);
   // Default to the most recent cycle until the user explicitly picks one —
@@ -40,7 +47,7 @@ export function ReportsBrowser({ title }: { title: string }) {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+      <PageHeading icon={icon}>{title}</PageHeading>
 
       {cyclesQuery.isPending && <LoadingState rows={2} />}
       {cyclesQuery.isError && (

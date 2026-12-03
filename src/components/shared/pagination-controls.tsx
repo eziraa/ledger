@@ -1,3 +1,5 @@
+import { ChevronLeft, ChevronRight } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 
 export function PaginationControls({
@@ -27,7 +29,7 @@ export function PaginationControls({
           disabled={page <= 1}
           onClick={() => onPageChange(page - 1)}
         >
-          Previous
+          <ChevronLeft /> Previous
         </Button>
         <span>
           Page {page} of {totalPages}
@@ -38,7 +40,7 @@ export function PaginationControls({
           disabled={page >= totalPages}
           onClick={() => onPageChange(page + 1)}
         >
-          Next
+          Next <ChevronRight />
         </Button>
       </div>
     </div>

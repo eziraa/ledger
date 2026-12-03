@@ -1,6 +1,7 @@
 "use client";
 
 import { toast } from "sonner";
+import { BadgeCheck } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -36,7 +37,9 @@ export function AcknowledgeButton({ evaluationId }: { evaluationId: string }) {
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <Button disabled={acknowledge.isPending}>Acknowledge receipt</Button>
+        <Button disabled={acknowledge.isPending}>
+          <BadgeCheck /> Acknowledge receipt
+        </Button>
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
@@ -49,7 +52,7 @@ export function AcknowledgeButton({ evaluationId }: { evaluationId: string }) {
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
           <AlertDialogAction onClick={handleAcknowledge}>
-            Acknowledge
+            <BadgeCheck /> Acknowledge
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

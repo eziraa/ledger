@@ -1,7 +1,7 @@
 "use client";
 
 import { toast } from "sonner";
-import { CheckCircle2, Circle } from "lucide-react";
+import { CheckCircle2, Circle, Send } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -111,7 +111,7 @@ export function HrReviewSummary({
           <AlertDialog>
             <AlertDialogTrigger asChild>
               <Button disabled={!canApprove || approve.isPending}>
-                Validate & approve
+                <CheckCircle2 /> Validate & approve
               </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
@@ -125,7 +125,7 @@ export function HrReviewSummary({
               <AlertDialogFooter>
                 <AlertDialogCancel>Cancel</AlertDialogCancel>
                 <AlertDialogAction onClick={handleApprove}>
-                  Approve
+                  <CheckCircle2 /> Approve
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
@@ -137,7 +137,7 @@ export function HrReviewSummary({
                 variant="outline"
                 disabled={!canPublish || publish.isPending}
               >
-                Publish
+                <Send /> Publish
               </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
@@ -152,7 +152,7 @@ export function HrReviewSummary({
               <AlertDialogFooter>
                 <AlertDialogCancel>Cancel</AlertDialogCancel>
                 <AlertDialogAction onClick={handlePublish}>
-                  Publish
+                  <Send /> Publish
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>

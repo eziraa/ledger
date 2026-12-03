@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { formatDistanceToNow } from "date-fns";
-import { Bell } from "lucide-react";
+import { Bell, CheckCheck } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -56,7 +56,7 @@ export function NotificationBell() {
               className="h-auto p-0 text-xs"
               onClick={() => markAllRead.mutate()}
             >
-              Mark all read
+              <CheckCheck className="size-3" /> Mark all read
             </Button>
           )}
         </div>

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
+import { ArrowLeftRight, Check } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -86,7 +87,7 @@ export function AssignTeamDialog({ employeeId }: { employeeId: string }) {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button variant="outline" size="sm">
-          Change team assignment
+          <ArrowLeftRight /> Change team assignment
         </Button>
       </DialogTrigger>
       <DialogContent>
@@ -149,7 +150,7 @@ export function AssignTeamDialog({ employeeId }: { employeeId: string }) {
           </FieldGroup>
           <DialogFooter className="mt-4">
             <Button type="submit" disabled={form.formState.isSubmitting}>
-              Save assignment
+              <Check /> Save assignment
             </Button>
           </DialogFooter>
         </form>

@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { FileText } from "lucide-react";
+import { FileText, ClipboardList } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { EvaluationStatusBadge } from "@/components/shared/review-status-badge";
 import { ErrorState, LoadingState } from "@/components/shared/data-states";
+import { PageHeading } from "@/components/shared/page-heading";
 import { useEvaluation } from "@/features/evaluations/hooks";
 import { SectionForm } from "@/features/evaluations/components/section-form";
 import { HrReviewSummary } from "@/features/evaluations/components/hr-review-summary";
@@ -48,9 +49,16 @@ export function EvaluationDetailView({
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
+          <PageHeading
+            icon={
+              <ClipboardList
+                className="text-muted-foreground size-6 shrink-0"
+                aria-hidden
+              />
+            }
+          >
             {evaluation.employee.firstName} {evaluation.employee.lastName}
-          </h1>
+          </PageHeading>
           <p className="text-muted-foreground text-sm">
             {evaluation.assignmentSnapshot.jobTitle} ·{" "}
             {evaluation.assignmentSnapshot.teamName} ·{" "}

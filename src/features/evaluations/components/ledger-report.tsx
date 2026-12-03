@@ -1,7 +1,7 @@
 "use client";
 
 import { format } from "date-fns";
-import { Printer } from "lucide-react";
+import { Printer, BookOpenCheck } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { ErrorState, LoadingState } from "@/components/shared/data-states";
@@ -71,7 +71,10 @@ function ReportBody({ report }: { report: EvaluationReport }) {
   return (
     <div className="mx-auto max-w-4xl space-y-8 p-8 print:p-0">
       <div className="flex items-center justify-between print:hidden">
-        <h1 className="text-xl font-semibold">Employee Ledger</h1>
+        <h1 className="flex items-center gap-2 text-xl font-semibold">
+          <BookOpenCheck className="size-5 shrink-0" aria-hidden />
+          Employee Ledger
+        </h1>
         <Button onClick={() => window.print()}>
           <Printer className="size-4" /> Print / Save as PDF
         </Button>

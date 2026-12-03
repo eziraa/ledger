@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, Undo2, Save, Send } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -158,7 +158,7 @@ export function SectionForm({
             <Dialog>
               <DialogTrigger asChild>
                 <Button variant="outline" size="sm">
-                  Return for correction
+                  <Undo2 /> Return for correction
                 </Button>
               </DialogTrigger>
               <DialogContent>
@@ -186,7 +186,7 @@ export function SectionForm({
                     onClick={handleReturn}
                     disabled={returnSection.isPending}
                   >
-                    Return
+                    <Undo2 /> Return
                   </Button>
                 </DialogFooter>
               </DialogContent>
@@ -232,12 +232,12 @@ export function SectionForm({
             onClick={handleSaveDraft}
             disabled={saveDraft.isPending || !dirty}
           >
-            Save draft
+            <Save /> Save draft
           </Button>
           <AlertDialog>
             <AlertDialogTrigger asChild>
               <Button disabled={!allComplete || submitSection.isPending}>
-                Submit section
+                <Send /> Submit section
               </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
@@ -251,7 +251,7 @@ export function SectionForm({
               <AlertDialogFooter>
                 <AlertDialogCancel>Cancel</AlertDialogCancel>
                 <AlertDialogAction onClick={handleSubmit}>
-                  Submit
+                  <Send /> Submit
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>

@@ -1,5 +1,7 @@
 "use client";
 
+import { Building2 } from "lucide-react";
+
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -18,6 +20,7 @@ import {
 import { useDepartments, useTeams } from "@/features/organization/hooks";
 import { CreateDepartmentDialog } from "@/features/organization/components/create-department-dialog";
 import { CreateTeamDialog } from "@/features/organization/components/create-team-dialog";
+import { PageHeading } from "@/components/shared/page-heading";
 
 export function OrganizationManager() {
   const departmentsQuery = useDepartments();
@@ -25,9 +28,16 @@ export function OrganizationManager() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">
+      <PageHeading
+        icon={
+          <Building2
+            className="text-muted-foreground size-6 shrink-0"
+            aria-hidden
+          />
+        }
+      >
         Departments & Teams
-      </h1>
+      </PageHeading>
 
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
