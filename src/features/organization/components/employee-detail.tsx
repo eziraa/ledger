@@ -1,6 +1,7 @@
 "use client";
 
 import { format } from "date-fns";
+import { UserRound } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,12 +18,14 @@ import {
   ErrorState,
   LoadingState,
 } from "@/components/shared/data-states";
+import { PageHeading } from "@/components/shared/page-heading";
 import {
   useEmployee,
   useEmployeeAssignments,
 } from "@/features/organization/hooks";
 import { AssignTeamDialog } from "@/features/organization/components/assign-team-dialog";
 import { AccountPanel } from "@/features/organization/components/account-panel";
+import { EditEmployeeDialog } from "@/features/organization/components/edit-employee-dialog";
 
 function formatDate(value: string | null) {
   if (!value) return "—";
@@ -55,21 +58,31 @@ export function EmployeeDetail({
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
+          <PageHeading
+            icon={
+              <UserRound
+                className="text-muted-foreground size-6 shrink-0"
+                aria-hidden
+              />
+            }
+          >
             {employee.firstName} {employee.lastName}
-          </h1>
+          </PageHeading>
           <p className="text-muted-foreground text-sm">
             {employee.jobTitle} · {employee.seniorityLevel} ·{" "}
             {employee.department?.name}
           </p>
         </div>
-        <Badge
-          variant={
-            employee.employmentStatus === "ACTIVE" ? "default" : "outline"
-          }
-        >
-          {employee.employmentStatus.replace("_", " ")}
-        </Badge>
+        <div className="flex items-center gap-2">
+          <Badge
+            variant={
+              employee.employmentStatus === "ACTIVE" ? "default" : "outline"
+            }
+          >
+            {employee.employmentStatus.replace("_", " ")}
+          </Badge>
+          {canManage && <EditEmployeeDialog employee={employee} />}
+        </div>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
