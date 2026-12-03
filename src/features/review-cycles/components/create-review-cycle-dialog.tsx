@@ -42,7 +42,6 @@ type FormValues = {
   dueAt: string;
   closesAt: string;
   criteriaSetId: string;
-  scoringConfigId: string;
 };
 
 const MONTH_NAME_FORMATTER = new Intl.DateTimeFormat("en-US", {
@@ -78,7 +77,6 @@ export function CreateReviewCycleDialog() {
       dueAt: "",
       closesAt: "",
       criteriaSetId: "",
-      scoringConfigId: "",
     },
   });
 
@@ -87,17 +85,28 @@ export function CreateReviewCycleDialog() {
   const publishedScoringConfigs =
     scoringConfigsQuery.data?.items.filter((s) => s.status === "PUBLISHED") ??
     [];
+  // There's always exactly one scoring config in practice today, and
+  // choosing between formula variants isn't a decision a Team Lead/HR user
+  // creating a cycle should have to make — so it's never shown in the form,
+  // just applied as the default (the most recently published one).
+  const defaultScoringConfigId = publishedScoringConfigs[0]?.id;
 
   async function onSubmit(values: FormValues) {
-    if (!values.criteriaSetId || !values.scoringConfigId) {
-      if (!values.criteriaSetId)
-        form.setError("criteriaSetId", { message: "Required" });
-      if (!values.scoringConfigId)
-        form.setError("scoringConfigId", { message: "Required" });
+    if (!values.criteriaSetId) {
+      form.setError("criteriaSetId", { message: "Required" });
+      return;
+    }
+    if (!defaultScoringConfigId) {
+      toast.error(
+        "No published scoring config exists yet. Create one under KPI Criteria first.",
+      );
       return;
     }
     try {
-      await createCycle.mutateAsync(values);
+      await createCycle.mutateAsync({
+        ...values,
+        scoringConfigId: defaultScoringConfigId,
+      });
       toast.success(`${values.name} was created as a draft cycle.`);
       form.reset();
       setOpen(false);
@@ -206,26 +215,6 @@ export function CreateReviewCycleDialog() {
                 </SelectContent>
               </Select>
               <FieldError errors={[form.formState.errors.criteriaSetId]} />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="scoringConfigId">Scoring config</FieldLabel>
-              <Select
-                onValueChange={(value) =>
-                  form.setValue("scoringConfigId", value)
-                }
-              >
-                <SelectTrigger id="scoringConfigId">
-                  <SelectValue placeholder="Select a published config…" />
-                </SelectTrigger>
-                <SelectContent>
-                  {publishedScoringConfigs.map((s) => (
-                    <SelectItem key={s.id} value={s.id}>
-                      {s.name} {s.isProvisional ? "(provisional)" : ""}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <FieldError errors={[form.formState.errors.scoringConfigId]} />
             </Field>
           </FieldGroup>
           <DialogFooter className="mt-4">
