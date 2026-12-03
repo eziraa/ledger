@@ -89,46 +89,56 @@ export async function DELETE(
   const employee = await prisma.employee.findUnique({ where: { id } });
   if (!employee) return apiErrors.notFound();
 
-  // Deleting is only safe when nothing in the system historically depends
-  // on this employee record — any of the below would either be blocked by a
-  // foreign key constraint anyway, or (for the team-lead-of case) silently
-  // null out another employee's assignment history. Anyone with real
-  // history should be deactivated via employmentStatus: TERMINATED instead,
-  // which preserves their evaluation/assignment/audit trail.
-  const [
-    ownAssignmentCount,
-    leadOfAssignmentCount,
-    evaluationCount,
-    acknowledgementCount,
-    linkedUser,
-  ] = await Promise.all([
+  // Cascading hard delete, at the user's explicit request: this permanently
+  // destroys the employee's evaluation history, not just the Employee row.
+  // (Evaluation's own children — sections, criterion ratings, return
+  // events, coaching actions, interventions, acknowledgements — cascade at
+  // the DB level once the Evaluation row goes. EmployeeAssignment and
+  // Evaluation themselves are RESTRICT on employeeId, so they must be
+  // deleted explicitly before the Employee row. Any OTHER employee's
+  // assignment history that names this person as teamLeadEmployeeId is
+  // SET NULL by the DB automatically — they just show as "Unassigned".)
+  const linkedUser = await prisma.user.findUnique({
+    where: { employeeId: id },
+  });
+  const [assignmentCount, evaluationCount, leadOfCount] = await Promise.all([
     prisma.employeeAssignment.count({ where: { employeeId: id } }),
-    prisma.employeeAssignment.count({ where: { teamLeadEmployeeId: id } }),
     prisma.evaluation.count({ where: { employeeId: id } }),
-    prisma.acknowledgement.count({ where: { employeeId: id } }),
-    prisma.user.findUnique({ where: { employeeId: id } }),
+    prisma.employeeAssignment.count({ where: { teamLeadEmployeeId: id } }),
   ]);
 
-  if (
-    ownAssignmentCount > 0 ||
-    leadOfAssignmentCount > 0 ||
-    evaluationCount > 0 ||
-    acknowledgementCount > 0 ||
-    linkedUser
-  ) {
-    return apiErrors.conflict(
-      "This employee has existing team assignments, evaluations, or a login account, so deleting them would destroy historical records. Set their employment status to Terminated instead.",
-    );
-  }
+  await prisma.$transaction(
+    async (tx) => {
+      await tx.evaluation.deleteMany({ where: { employeeId: id } });
+      await tx.employeeAssignment.deleteMany({ where: { employeeId: id } });
+      if (linkedUser) {
+        await tx.user.delete({ where: { id: linkedUser.id } });
+      }
+      await tx.employee.delete({ where: { id } });
+    },
+    { timeout: 15000 },
+  );
 
-  await prisma.employee.delete({ where: { id } });
   await recordAuditEvent({
     actorId: ctx.userId,
     action: "employee.delete",
     entityType: "Employee",
     entityId: id,
     before: employee,
+    metadata: {
+      cascaded: true,
+      deletedEvaluations: evaluationCount,
+      deletedAssignments: assignmentCount,
+      deletedLoginAccount: !!linkedUser,
+      otherAssignmentsUnassignedFromThisLead: leadOfCount,
+    },
   });
 
-  return NextResponse.json({ success: true });
+  return NextResponse.json({
+    success: true,
+    deletedEvaluations: evaluationCount,
+    deletedAssignments: assignmentCount,
+    deletedLoginAccount: !!linkedUser,
+    otherAssignmentsUnassignedFromThisLead: leadOfCount,
+  });
 }

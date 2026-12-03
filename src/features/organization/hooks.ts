@@ -140,11 +140,19 @@ export function useUpdateEmployee(id: string) {
   });
 }
 
+export type DeleteEmployeeResult = {
+  success: true;
+  deletedEvaluations: number;
+  deletedAssignments: number;
+  deletedLoginAccount: boolean;
+  otherAssignmentsUnassignedFromThisLead: number;
+};
+
 export function useDeleteEmployee() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: string) =>
-      apiFetch<{ success: true }>(`/api/employees/${id}`, {
+      apiFetch<DeleteEmployeeResult>(`/api/employees/${id}`, {
         method: "DELETE",
       }),
     onSuccess: () => {
